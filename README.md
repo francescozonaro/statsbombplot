@@ -41,6 +41,7 @@ and cached in `match_cache/`.
 | `goalkeeper_pass_completion.py` | Long-pass share vs. completion rate for every team's goalkeeper |
 | `goalkeeper_zonal_pass_distribution.py` | Where each team's goalkeeper distributes the ball |
 | `shot_profile.py` | One team's season of non-penalty shots against the league average: how its moves started, where it shot from (outside the box, penalty area, six-yard box), and its goals (needs `--team`, asked if omitted) |
+| `goalkeeper_profile.py` | One team's goalkeeper passing against the league: where the passes landed, how far the possessions it starts get, and how it copes with pressure (needs `--team`, asked if omitted) |
 | `goals_worth_watching.py` | The most spectacular goals of a season, ranked by an "xBanger" score (low xG, unusual technique, placement) |
 
 ## Team logos
@@ -68,7 +69,8 @@ src/statsbombplot/
   config.py        paths, colors, pitch dimensions
   cli.py           command-line flags and interactive prompts
   plotting.py      shared matplotlib helpers (style, logos, save, grids)
-  events.py        shots extracted from a game's events
+  events.py        shots and goalkeeper passes extracted from a game's events
+  profile.py       the card layout shared by the team profiles
   data/            StatsBomb loader, match model and cached fetching
   pitch/           pitch drawing and zone counting
 plots/             one runnable script per plot

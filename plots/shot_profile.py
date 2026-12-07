@@ -6,19 +6,16 @@ six-yard box) against the league, by number of shots and by xG. Penalties are le
 hide where the chances come from.
 """
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
-from matplotlib.lines import Line2D
-from matplotlib.patches import FancyBboxPatch, Rectangle, Wedge
+from matplotlib.colors import TwoSlopeNorm
+from matplotlib.patches import Rectangle, Wedge
 
 from statsbombplot.cli import resolve_season, resolve_team, season_args
 from statsbombplot.config import (
     FIG_BACKGROUND_COLOR,
     GRAY_HEX,
     OUTPUT_DIR,
-    PERSONAL_WATERMARK,
     PITCH_HEIGHT,
     PITCH_WIDTH,
     PLAIN_BLACK_HEX,
@@ -32,7 +29,14 @@ from statsbombplot.data import (
 )
 from statsbombplot.events import shot_distance, shots
 from statsbombplot.pitch import FullPitch
-from statsbombplot.plotting import apply_style, draw_team_logo, save_figure
+from statsbombplot.plotting import apply_style
+from statsbombplot.profile import (
+    PAD,
+    VS_LEAGUE_CMAP,
+    VS_LEAGUE_LIMIT,
+    ProfileFigure,
+    marker,
+)
 
 # ---------------------------------------------------------------------------------------------
 # The part of the pitch that is shown, in StatsBomb yards (x towards the goal, y across)
@@ -72,28 +76,12 @@ SET_PIECES = ("From Corner", "From Free Kick")  # throw-ins are left out
 # ---------------------------------------------------------------------------------------------
 # Look
 # ---------------------------------------------------------------------------------------------
-CARD_BORDER_HEX = "#e3dfd6"
 LEAGUE_BAR_HEX = "#cfcac0"
-BELOW_LEAGUE_HEX = "#e9c796"  # warm sand: the counterpart of the purple on the diverging scale
-VS_LEAGUE_CMAP = LinearSegmentedColormap.from_list(
-    "vs_league", [BELOW_LEAGUE_HEX, PLAIN_WHITE_HEX, PURPLE_HEX]
-)
-# Percentage points from the league at which the colour is at its fullest, the same for every
-# team so that profiles can be compared
-VS_LEAGUE_LIMIT = 10
 XG_TO_MARKER_AREA = 350
-CAPTION_SIZE = 8
 
-# Layout, in inches: a row of stat cards above four plot cards, then a footer
-FIG_W = 16
-MARGIN, GAP, PAD = 0.48, 0.24, 0.18
-HEADER = 0.62  # a plot card's caption and key
-CARD_W = (FIG_W - 2 * MARGIN - 3 * GAP) / 4
-PLOT_W = CARD_W - 2 * PAD
-PLOT_H = PLOT_W * (VIEW_TOP - VIEW_BOTTOM) / (VIEW_RIGHT - VIEW_LEFT)
-CARD_H = PAD + HEADER + PLOT_H + PAD
-FOOTER, STATS_H, STATS_GAP, TOP = 0.45, 1.0, 0.25, 0.15
-FIG_H = FOOTER + CARD_H + STATS_GAP + STATS_H + TOP
+# The plots are as wide as four equal cards leave them, and as high as the cropped pitch needs
+CARD_WIDTHS = ProfileFigure.equal_widths(4)
+PLOT_HEIGHT = (CARD_WIDTHS[0] - 2 * PAD) * (VIEW_TOP - VIEW_BOTTOM) / (VIEW_RIGHT - VIEW_LEFT)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -227,125 +215,6 @@ def draw_zone_difference(ax, team_shares: dict, league_shares: dict) -> None:
     )
 
 
-def draw_stats(ax, team_stats: dict, league_stats: dict) -> None:
-    """One card per metric: the team's value, with the league average underneath."""
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
-    ax.axis("off")
-    gap = 0.02
-    width = (1 - gap * (len(team_stats) - 1)) / len(team_stats)
-    for i, label in enumerate(team_stats):
-        left = i * (width + gap)
-        ax.add_patch(
-            FancyBboxPatch(
-                (left, 0),
-                width,
-                1,
-                boxstyle="round,pad=0,rounding_size=0.03",
-                facecolor=PLAIN_WHITE_HEX,
-                edgecolor=CARD_BORDER_HEX,
-                linewidth=1,
-            )
-        )
-        center = left + width / 2
-        ax.text(center, 0.8, label, ha="center", va="center", fontsize=CAPTION_SIZE, color=GRAY_HEX)
-        ax.text(
-            center, 0.46, team_stats[label], ha="center", va="center", fontsize=17, weight="bold"
-        )
-        ax.text(
-            center,
-            0.16,
-            f"League average {league_stats[label]}",
-            ha="center",
-            va="center",
-            fontsize=CAPTION_SIZE - 1,
-            color=GRAY_HEX,
-        )
-
-
-# ---------------------------------------------------------------------------------------------
-# Figure: cards and keys, placed in inches
-# ---------------------------------------------------------------------------------------------
-def place(fig, x: float, y: float, width: float, height: float):
-    """New axes at a position given in inches from the figure's bottom left corner."""
-    return fig.add_axes([x / FIG_W, y / FIG_H, width / FIG_W, height / FIG_H])
-
-
-def draw_card(fig, index: int, caption: str):
-    """A white card with its caption. Returns the plot area and where the key line starts."""
-    x = MARGIN + index * (CARD_W + GAP)
-    fig.add_artist(
-        FancyBboxPatch(
-            (x / FIG_W, FOOTER / FIG_H),
-            CARD_W / FIG_W,
-            CARD_H / FIG_H,
-            boxstyle=f"round,pad=0,rounding_size={0.1 / FIG_W}",
-            mutation_aspect=FIG_W / FIG_H,  # keeps the corners round in inches, not stretched
-            facecolor=PLAIN_WHITE_HEX,
-            edgecolor=CARD_BORDER_HEX,
-            linewidth=1,
-            transform=fig.transFigure,
-            zorder=-1,
-        )
-    )
-    top = FOOTER + CARD_H - PAD
-    fig.text(
-        (x + PAD) / FIG_W, (top - 0.1) / FIG_H, caption, fontsize=9, weight="bold", va="center"
-    )
-    return place(fig, x + PAD, FOOTER + PAD, PLOT_W, PLOT_H), (x + PAD, top - 0.42)
-
-
-def marker(kind: str, face: str, edge: str, label: str) -> Line2D:
-    return Line2D([], [], marker=kind, ls="", mfc=face, mec=edge, label=label)
-
-
-def draw_legend(fig, handles: list, key_position: tuple) -> None:
-    x, y = key_position
-    fig.legend(
-        handles=handles,
-        loc="center left",
-        bbox_to_anchor=(x / FIG_W, y / FIG_H),
-        frameon=False,
-        borderpad=0,
-        borderaxespad=0,
-        fontsize=CAPTION_SIZE - 0.5,
-        handlelength=1,
-        handletextpad=0.3,
-        columnspacing=1.2,
-        ncol=len(handles),
-    )
-
-
-def draw_scale_key(fig, key_position: tuple) -> None:
-    """The key of the two area plots: the colour scale and where it is at its fullest."""
-    x, y = key_position
-    size = CAPTION_SIZE - 0.5
-    fig.text(x / FIG_W, y / FIG_H, f"Fewer (≤ -{VS_LEAGUE_LIMIT}%)", fontsize=size, va="center")
-    bar = place(fig, x + 1.0, y - 0.05, 1.2, 0.1)
-    bar.imshow(np.linspace(0, 1, 256)[None, :], cmap=VS_LEAGUE_CMAP, aspect="auto")
-    bar.axis("off")
-    fig.text(
-        (x + 2.3) / FIG_W, y / FIG_H, f"More (≥ +{VS_LEAGUE_LIMIT}%)", fontsize=size, va="center"
-    )
-
-
-def draw_header(fig, team: str, team_shots: pd.DataFrame, season_shots: pd.DataFrame, games):
-    """The crest, a square as high as the stat cards and aligned with them, and the cards."""
-    team_games, league_games = games
-    bottom = FOOTER + CARD_H + STATS_GAP
-    crest = place(fig, MARGIN, bottom, STATS_H, STATS_H)
-    crest.set_xlim(0, 1)
-    crest.set_ylim(0, 1)
-    crest.axis("off")
-    draw_team_logo(crest, team, 0.5, 0.5, size=1.0, saturation=1)
-    left = MARGIN + STATS_H + GAP
-    draw_stats(
-        place(fig, left, bottom, FIG_W - MARGIN - left, STATS_H),
-        summarize(team_shots, team_games),
-        summarize(season_shots, league_games),
-    )
-
-
 def load_season_shots(competition_id: int, season_id: int) -> pd.DataFrame:
     """Every non-penalty shot of the season."""
     season_shots = pd.concat(
@@ -364,27 +233,24 @@ def main():
 
     season_shots = load_season_shots(competition_id, season_id)
     team_shots = season_shots[season_shots["team_name"] == team]
-    games = (
-        len(get_team_matches_from_season(competition_id, season_id, team)),
-        2 * len(get_all_matches_from_season(competition_id, season_id)),
+    team_games = len(get_team_matches_from_season(competition_id, season_id, team))
+    league_games = 2 * len(get_all_matches_from_season(competition_id, season_id))
+
+    profile = ProfileFigure([(CARD_WIDTHS, PLOT_HEIGHT)])
+    profile.add_header(
+        team, summarize(team_shots, team_games), summarize(season_shots, league_games)
     )
 
-    fig = plt.figure(figsize=(FIG_W, FIG_H), dpi=100)
-    fig.patch.set_facecolor(FIG_BACKGROUND_COLOR)
-    draw_header(fig, team, team_shots, season_shots, games)
-
-    ax, key = draw_card(fig, 0, "Shots by how the move started")
+    ax, key = profile.add_card(0, 0, "Shots by how the move started")
     draw_shot_sources(ax, team_shots, season_shots)
-    draw_legend(
-        fig,
+    profile.legend(
         [marker("s", PURPLE_HEX, "none", team), marker("s", LEAGUE_BAR_HEX, "none", "League")],
         key,
     )
 
-    ax, key = draw_card(fig, 1, "Where the shots were taken")
+    ax, key = profile.add_card(0, 1, "Where the shots were taken")
     draw_shot_map(ax, team_shots)
-    draw_legend(
-        fig,
+    profile.legend(
         [
             marker("o", "none", PURPLE_HEX, "Shot (size = xG)"),
             marker("o", PURPLE_HEX, PLAIN_BLACK_HEX, "Goal"),
@@ -392,27 +258,16 @@ def main():
         key,
     )
 
-    ax, key = draw_card(fig, 2, "Shots by area, % points vs league")
+    ax, key = profile.add_card(0, 2, "Shots by area, % points vs league")
     draw_zone_difference(ax, area_shares(team_shots), area_shares(season_shots))
-    draw_scale_key(fig, key)
+    profile.scale_key(key)
 
-    ax, key = draw_card(fig, 3, "Chance quality (xG), % points vs league")
+    ax, key = profile.add_card(0, 3, "Chance quality (xG), % points vs league")
     draw_zone_difference(ax, area_shares(team_shots, "xg"), area_shares(season_shots, "xg"))
-    draw_scale_key(fig, key)
+    profile.scale_key(key)
 
-    fig.text(MARGIN / FIG_W, 0.15 / FIG_H, "Data: StatsBomb", fontsize=7, color=GRAY_HEX)
-    fig.text(
-        1 - MARGIN / FIG_W,
-        0.15 / FIG_H,
-        PERSONAL_WATERMARK,
-        ha="right",
-        fontsize=7,
-        color=GRAY_HEX,
-    )
-
-    save_figure(
-        fig,
-        OUTPUT_DIR / "shot_profile" / f"{competition_id}_{season_id}_{team.replace(' ', '_')}.png",
+    profile.save(
+        OUTPUT_DIR / "shot_profile" / f"{competition_id}_{season_id}_{team.replace(' ', '_')}.png"
     )
 
 
