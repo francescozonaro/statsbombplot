@@ -109,3 +109,19 @@ def test_missing_values_without_a_terminal_name_the_flags(monkeypatch):
         cli.resolve_game(None)
     with pytest.raises(SystemExit, match="--season-id"):
         cli.resolve_season(2, None)
+
+
+def test_team_is_matched_ignoring_case_and_rejected_when_unknown(monkeypatch):
+    monkeypatch.setattr(cli, "get_teams_by_season", lambda c, s: ["Arsenal", "Leicester City"])
+    assert cli.resolve_team("leicester city", 2, 27) == "Leicester City"
+    with pytest.raises(SystemExit, match="did not play"):
+        cli.resolve_team("Barcelona", 2, 27)
+
+
+def test_missing_team_is_asked_in_a_terminal_and_named_otherwise(terminal, monkeypatch):
+    monkeypatch.setattr(cli, "get_teams_by_season", lambda c, s: ["Arsenal", "Leicester City"])
+    terminal("2")
+    assert cli.resolve_team(None, 2, 27) == "Leicester City"
+    monkeypatch.setattr(cli, "is_interactive", lambda: False)
+    with pytest.raises(SystemExit, match="--team"):
+        cli.resolve_team(None, 2, 27)

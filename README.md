@@ -23,6 +23,7 @@ Every plot is a standalone script in [`plots/`](plots). Run one from the reposit
 python plots/passing_networks.py                       # asks which match to plot
 python plots/passing_networks.py --game-id 3795506     # no questions
 python plots/goalkeeper_pass_completion.py --competition-id 2 --season-id 27
+python plots/shot_profile.py --competition-id 2 --season-id 27 --team "Leicester City"
 ```
 
 Whatever a script needs and you did not pass, it asks for, listing only what exists in the open data:
@@ -39,6 +40,7 @@ and cached in `match_cache/`.
 | `passing_networks.py` | Average positions and pass counts between players |
 | `goalkeeper_pass_completion.py` | Long-pass share vs. completion rate for every team's goalkeeper |
 | `goalkeeper_zonal_pass_distribution.py` | Where each team's goalkeeper distributes the ball |
+| `shot_profile.py` | One team's season of non-penalty shots against the league average: how its moves started, where it shot from (outside the box, penalty area, six-yard box), and its goals (needs `--team`, asked if omitted) |
 | `goals_worth_watching.py` | The most spectacular goals of a season, ranked by an "xBanger" score (low xG, unusual technique, placement) |
 
 ## Team logos
@@ -65,7 +67,8 @@ All images use EURO 2020 data (the final, Italy vs England, for the match plots)
 src/statsbombplot/
   config.py        paths, colors, pitch dimensions
   cli.py           command-line flags and interactive prompts
-  plotting.py      shared matplotlib helpers (style, save, grids)
+  plotting.py      shared matplotlib helpers (style, logos, save, grids)
+  events.py        shots extracted from a game's events
   data/            StatsBomb loader, match model and cached fetching
   pitch/           pitch drawing and zone counting
 plots/             one runnable script per plot

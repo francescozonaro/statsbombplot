@@ -1,8 +1,10 @@
 import matplotlib
+import pytest
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+from statsbombplot import plotting  # noqa: E402
 from statsbombplot.plotting import make_matplotlib_grid, save_figure  # noqa: E402
 
 
@@ -18,4 +20,28 @@ def test_grid_hides_unused_axes():
     fig, axes = make_matplotlib_grid(n_items=3, max_cols=2)
     assert len(axes) == 4
     assert [ax.axison for ax in axes] == [True, True, True, False]
+    plt.close(fig)
+
+
+def test_team_without_a_logo_is_written_as_text(monkeypatch):
+    monkeypatch.setattr(plotting, "load_team_logo", lambda team: None)
+    fig, ax = plt.subplots()
+    plotting.draw_team_logo(ax, "Leicester City", 1, 2)
+    assert [t.get_text() for t in ax.texts] == ["Leicester City"]
+    plt.close(fig)
+
+
+def test_logo_is_an_inset_axes_at_the_data_point(monkeypatch):
+    from PIL import Image
+
+    monkeypatch.setattr(plotting, "load_team_logo", lambda team: Image.new("RGBA", (10, 10)))
+    fig, ax = plt.subplots()
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 10)
+    plotting.draw_team_logo(ax, "A", 5, 5, size=0.1)
+    (logo_ax,) = ax.child_axes
+    box = logo_ax.get_position()
+    assert (box.x0 + box.x1) / 2 == pytest.approx(
+        ax.get_position().x0 + ax.get_position().width / 2
+    )
     plt.close(fig)

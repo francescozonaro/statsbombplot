@@ -9,7 +9,7 @@ import warnings
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Iterator
 
 import pandas as pd
 from requests.exceptions import HTTPError
@@ -125,3 +125,11 @@ def get_team_matches_from_season(competition_id: int, season_id: int, team_name:
     games = get_games(competition_id, season_id)
     games = games[games[["home_team_name", "away_team_name"]].isin([team_name]).any(axis=1)]
     return list(games["game_id"])
+
+
+def iter_season_matches(competition_id: int, season_id: int) -> Iterator[Match]:
+    """Yield every game of a competition season, downloading the missing ones in parallel first."""
+    game_ids = get_all_matches_from_season(competition_id, season_id)
+    prefetch_matches(game_ids)
+    for game_id in tqdm(game_ids, desc="Games", leave=False):
+        yield fetch_match(game_id)

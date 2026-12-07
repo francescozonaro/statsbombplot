@@ -54,25 +54,25 @@ class FullPitch:
             # Center line
             [self._point_to_meters([0.5, 0]), self._point_to_meters([0.5, 1])],
             # Left penalty box
-            [[0, 18], [17, 18]],  # Bottom line
-            [[0, 62], [17, 62]],  # Top line
-            [[17, 18], [17, 62]],  # Side line
+            [[0, 18], [18, 18]],  # Bottom line
+            [[0, 62], [18, 62]],  # Top line
+            [[18, 18], [18, 62]],  # Side line
             # Left goal area
-            [[0, 30.5], [6, 30.5]],  # Bottom line
-            [[0, 49.5], [6, 49.5]],  # Top line
-            [[6, 30.5], [6, 49.5]],  # Side line
+            [[0, 30], [6, 30]],  # Bottom line
+            [[0, 50], [6, 50]],  # Top line
+            [[6, 30], [6, 50]],  # Side line
             [[-0.1, 36], [-0.1, 44]],  # Goal posts (left goal)
             [[0.0, 36], [0.0, 44]],  # Goal posts (left goal)
             [[0.1, 36], [0.1, 44]],
             [[0.2, 36], [0.2, 44]],
             # Right penalty box
-            [[120, 18], [103, 18]],  # Bottom line
-            [[120, 62], [103, 62]],  # Top line
-            [[103, 18], [103, 62]],  # Side line
+            [[120, 18], [102, 18]],  # Bottom line
+            [[120, 62], [102, 62]],  # Top line
+            [[102, 18], [102, 62]],  # Side line
             # Right goal area
-            [[120, 30.5], [114, 30.5]],  # Bottom line
-            [[120, 49.5], [114, 49.5]],  # Top line
-            [[114, 30.5], [114, 49.5]],  # Side line
+            [[120, 30], [114, 30]],  # Bottom line
+            [[120, 50], [114, 50]],  # Top line
+            [[114, 30], [114, 50]],  # Side line
             [[119.8, 36], [119.8, 44]],
             [[119.9, 36], [119.9, 44]],  # Goal posts (right goal)
             [[120, 36], [120, 44]],
@@ -93,10 +93,10 @@ class FullPitch:
         # Left penalty arc
         ax.add_patch(
             patches.Wedge(
-                (11.0, 40),  # Center of the arc
+                (12.0, 40),  # Center of the arc: the penalty spot
                 10,  # Radius
-                308,
-                52,
+                -53.13,  # Where the arc meets the edge of the box
+                53.13,
                 fill=True,
                 edgecolor=lines_color,
                 facecolor=lines_color,
@@ -109,10 +109,10 @@ class FullPitch:
         # Right penalty arc
         ax.add_patch(
             patches.Wedge(
-                (109.0, 40),  # Center of the arc
+                (108.0, 40),  # Center of the arc: the penalty spot
                 10,  # Radius
-                128,
-                232,
+                126.87,  # Where the arc meets the edge of the box
+                233.13,
                 fill=True,
                 edgecolor=lines_color,
                 facecolor=lines_color,

@@ -13,7 +13,7 @@ from typing import Any, Sequence, TypeVar
 
 import pandas as pd
 
-from .data import get_competitions, get_games
+from .data import get_competitions, get_games, get_teams_by_season
 
 T = TypeVar("T")
 
@@ -130,11 +130,25 @@ def game_args(description: str) -> argparse.Namespace:
     return parser.parse_args()
 
 
-def season_args(description: str) -> argparse.Namespace:
-    """Parse the flags of a whole-season script."""
+def resolve_team(team: str | None, competition_id: int, season_id: int) -> str:
+    """Return a team of the season, asking for it when it was not passed on the command line."""
+    teams = get_teams_by_season(competition_id, season_id)
+    if team is None:
+        _require_terminal("--team")
+        return choose("Team:", [(name, name) for name in teams])
+    matches = [name for name in teams if name.lower() == team.lower()]
+    if not matches:
+        raise SystemExit(f'error: "{team}" did not play in this season; teams: {", ".join(teams)}')
+    return matches[0]
+
+
+def season_args(description: str, team: bool = False) -> argparse.Namespace:
+    """Parse the flags of a whole-season script; `team=True` adds an optional --team."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
         "--competition-id", type=int, help="StatsBomb competition id (asked if omitted)"
     )
     parser.add_argument("--season-id", type=int, help="StatsBomb season id (asked if omitted)")
+    if team:
+        parser.add_argument("--team", help="team name as in StatsBomb (asked if omitted)")
     return parser.parse_args()

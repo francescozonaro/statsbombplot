@@ -6,6 +6,7 @@ from .fetch import (
     get_statsbomb_api,
     get_team_matches_from_season,
     get_teams_by_season,
+    iter_season_matches,
     prefetch_matches,
 )
 from .loader import Loader
