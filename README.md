@@ -37,7 +37,7 @@ python plots/passing_networks.py --game-id 3795506
 Whatever a script still lacks, it asks for, listing only what exists in the open data: competition,
 then its seasons, then (for match scripts) its games with date, gameweek or stage, and score. At any
 prompt, type a number to pick, or type text (a team, a year) to filter the list. Run a script with
-`--help` to see its flags. Without a terminal (e.g. in CI) all flags are required.
+`--help` to see its flags. Without a terminal (e.g. in CI) a script runs on its defaults, and a flag with no default is required.
 
 Images are written to `output/<script_name>/`. Match data is downloaded once from the StatsBomb open data
 and cached in `match_cache/`.

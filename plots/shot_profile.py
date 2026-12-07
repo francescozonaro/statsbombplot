@@ -7,6 +7,8 @@ two passes). Penalties are left
 out: they would hide where the chances come from.
 """
 
+import math
+
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
@@ -44,13 +46,6 @@ BADGE_SIZE = 0.6  # inches
 VIEW_RIGHT = PITCH_WIDTH + 0.15  # the right edge shows the whole goal line
 VIEW_BOTTOM, VIEW_TOP = 10, 70
 VIEW_LEFT = VIEW_RIGHT - (VIEW_TOP - VIEW_BOTTOM) * (CARD_WIDTHS[0] - 2 * PAD) / PLOT_HEIGHT
-PENALTY_BOX_LEFT, PENALTY_BOX_BOTTOM, PENALTY_BOX_TOP = 102, 18, 62
-SIX_YARD_LEFT, SIX_YARD_BOTTOM, SIX_YARD_TOP = 114, 30, 50
-PENALTY_SPOT = (108, 40)
-ARC_RADIUS = 10
-# Where the arc meets the edge of the box, as the angle from the penalty spot
-ARC_EDGE_ANGLE = np.degrees(np.arccos((PENALTY_BOX_LEFT - PENALTY_SPOT[0]) / ARC_RADIUS))
-GOAL_BOTTOM, GOAL_TOP = 36, 44
 
 # ---------------------------------------------------------------------------------------------
 # What is counted
@@ -61,7 +56,7 @@ BUILD_UPS = [
     ("0-2 passes", 0, 2),
     ("3-5 passes", 3, 5),
     ("6-9 passes", 6, 9),
-    ("10+ passes", 10, 10_000),
+    ("10+ passes", 10, math.inf),
 ]
 DIRECT_MAX_PASSES = BUILD_UPS[0][2]
 

@@ -126,8 +126,8 @@ def resolve_game(game_id: int | None) -> int:
 def game_args(description: str, **defaults: Any) -> argparse.Namespace:
     """Parse the flags of a single-game script.
 
-    A story passes the game it is about as a default (`game_id=...`), so that its script needs
-    no question; the flag still lets one pick another game.
+    A script passes the game it is about as a default (`game_id=...`), so that it needs no
+    question; the flag still lets one pick another game.
     """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--game-id", type=int, help="StatsBomb game id (asked if omitted)")
@@ -150,9 +150,9 @@ def resolve_team(team: str | None, competition_id: int, season_id: int) -> str:
 def season_args(description: str, team: bool | str = False, **defaults: Any) -> argparse.Namespace:
     """Parse the flags of a whole-season script.
 
-    `team=True` adds an optional --team; a team's name there makes it the default. A story
+    `team=True` adds an optional --team; a team's name there makes it the default. A script
     passes the season it is about as defaults (`competition_id=...`, `season_id=...`), so that
-    its script needs no question; the flags still let one pick another.
+    it needs no question; the flags still let one pick another.
     """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(

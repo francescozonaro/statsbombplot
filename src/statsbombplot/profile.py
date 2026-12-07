@@ -43,7 +43,7 @@ SCATTER_ROOM = (0.5, 0.4)
 FIG_W = 16
 MARGIN, GAP, PAD = 0.48, 0.24, 0.18
 HEADER = 0.62  # a plot card's caption and key
-FOOTER, STATS_H, STATS_GAP, TOP = 0.45, 1.0, 0.25, 0.15
+FOOTER, STATS_GAP, TOP = 0.45, 0.25, 0.15
 
 
 def draw_badge_scatter(
@@ -114,7 +114,7 @@ class ProfileFigure:
     def __init__(
         self,
         rows: list[tuple[list[float], float]],
-        header_height: float = STATS_H,
+        header_height: float,
         width: float = FIG_W,
     ):
         self.width = width

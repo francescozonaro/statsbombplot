@@ -9,6 +9,10 @@ CACHE_DIR = Path("match_cache")
 PITCH_WIDTH = 120
 PITCH_HEIGHT = 80
 PITCH_RATIO = PITCH_HEIGHT / PITCH_WIDTH
+# The left penalty area: the box, the penalty spot and the radius of the arc around it
+BOX_DEPTH, BOX_BOTTOM, BOX_TOP = 18, 18, 62
+PENALTY_SPOT = (12, 40)
+ARC_RADIUS = 10
 
 # Typography
 FONT_FAMILY = "Monospace"

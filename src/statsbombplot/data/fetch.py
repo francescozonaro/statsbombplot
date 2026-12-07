@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Iterable, Iterator
 
 import pandas as pd
+from statsbombpy import api_client, public
 from statsbombpy.api_client import NoAuthWarning
 from tqdm import tqdm
 
@@ -18,13 +19,36 @@ from ..config import CACHE_DIR
 from .loader import Loader
 from .match import Match
 
+HTTP_TIMEOUT_SECONDS = 60
+
+
+class _TimedRequests:
+    """The `requests` module, except that `get` gives up after HTTP_TIMEOUT_SECONDS.
+
+    statsbombpy calls `requests.get` without a timeout, so one stalled download would wait for
+    ever (and with it a whole season run).
+    """
+
+    def __init__(self, requests_module) -> None:
+        self._requests = requests_module
+
+    def __getattr__(self, name):
+        return getattr(self._requests, name)
+
+    def get(self, *args, **kwargs):
+        kwargs.setdefault("timeout", HTTP_TIMEOUT_SECONDS)
+        return self._requests.get(*args, **kwargs)
+
 
 def get_statsbomb_api() -> Loader:
     """Return a loader for the free StatsBomb open data (no credentials).
 
     The warnings that statsbombpy raises for having no credentials are silenced here, when the
-    data is first used, and not when this module is imported.
+    data is first used, and not when this module is imported. Its downloads get a timeout.
     """
+    for module in (api_client, public):
+        if not isinstance(module.req, _TimedRequests):
+            module.req = _TimedRequests(module.req)
     warnings.simplefilter("ignore", NoAuthWarning)
     # Only silence FutureWarnings raised inside statsbombpy, not the user's own code
     warnings.filterwarnings("ignore", category=FutureWarning, module=r"statsbombpy")

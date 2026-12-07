@@ -87,3 +87,26 @@ def test_unreadable_cache_file_is_downloaded_again(tmp_path, monkeypatch):
     monkeypatch.setattr(fetch, "get_statsbomb_api", FakeApi)
     fetch._get_cache_path(1).write_bytes(b"not a pickle")  # e.g. written by another pandas
     assert fetch.fetch_match(1).home_team_name == "A"
+
+
+def test_statsbombpy_downloads_get_a_timeout():
+    from statsbombpy import api_client, public
+
+    class FakeRequests:
+        seen = {}
+
+        @staticmethod
+        def get(url, **kwargs):
+            FakeRequests.seen = kwargs
+
+    timed = fetch._TimedRequests(FakeRequests)
+    timed.get("u")
+    assert FakeRequests.seen["timeout"] == fetch.HTTP_TIMEOUT_SECONDS
+    timed.get("u", timeout=5)
+    assert FakeRequests.seen["timeout"] == 5  # a caller's own timeout wins
+
+    fetch.get_statsbomb_api()
+    fetch.get_statsbomb_api()  # a second call must not wrap it again
+    for module in (api_client, public):
+        assert isinstance(module.req, fetch._TimedRequests)
+        assert not isinstance(module.req._requests, fetch._TimedRequests)

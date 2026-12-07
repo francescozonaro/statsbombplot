@@ -50,8 +50,6 @@ class Loader:
             "away_team_name",
             "home_score",
             "away_score",
-            "venue",
-            "referee",
         ]
 
         obj = list(sb.matches(competition_id, season_id, fmt="dict", creds=self._creds).values())
@@ -60,26 +58,16 @@ class Loader:
             return pd.DataFrame(columns=cols)
 
         gamesdf = pd.DataFrame(self._flatten(m) for m in obj)
-        gamesdf["kick_off"] = gamesdf["kick_off"].fillna("12:00:00.000")
-        gamesdf["match_date"] = pd.to_datetime(
-            gamesdf[["match_date", "kick_off"]].agg(" ".join, axis=1)
-        )
+        gamesdf["match_date"] = pd.to_datetime(gamesdf["match_date"])
         gamesdf.rename(
             columns={
                 "match_id": "game_id",
                 "match_date": "game_date",
                 "match_week": "game_day",
-                "stadium_name": "venue",
-                "referee_name": "referee",
                 "competition_stage_name": "competition_stage",
             },
             inplace=True,
         )
-
-        if "venue" not in gamesdf:
-            gamesdf["venue"] = None
-        if "referee" not in gamesdf:
-            gamesdf["referee"] = None
 
         return gamesdf[cols]
 

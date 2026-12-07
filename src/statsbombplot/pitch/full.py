@@ -1,6 +1,15 @@
 import matplotlib.patches as patches
 
-from ..config import FIG_BACKGROUND_COLOR, PITCH_HEIGHT, PITCH_WIDTH
+from ..config import (
+    ARC_RADIUS,
+    BOX_BOTTOM,
+    BOX_DEPTH,
+    BOX_TOP,
+    FIG_BACKGROUND_COLOR,
+    PENALTY_SPOT,
+    PITCH_HEIGHT,
+    PITCH_WIDTH,
+)
 
 
 class FullPitch:
@@ -11,7 +20,7 @@ class FullPitch:
         self.width = float(PITCH_WIDTH)
         self.lines_color = "#919191"
 
-    def _draw_pitch_elements(self, ax, lines_color):
+    def _draw_pitch_elements(self, ax):
 
         w, h = self.width, self.height
         # Plot outer lines
@@ -37,9 +46,9 @@ class FullPitch:
             # Center line
             [[w / 2, 0], [w / 2, h]],
             # Left penalty box
-            [[0, 18], [18, 18]],  # Bottom line
-            [[0, 62], [18, 62]],  # Top line
-            [[18, 18], [18, 62]],  # Side line
+            [[0, BOX_BOTTOM], [BOX_DEPTH, BOX_BOTTOM]],  # Bottom line
+            [[0, BOX_TOP], [BOX_DEPTH, BOX_TOP]],  # Top line
+            [[BOX_DEPTH, BOX_BOTTOM], [BOX_DEPTH, BOX_TOP]],  # Side line
             # Left goal area
             [[0, 30], [6, 30]],  # Bottom line
             [[0, 50], [6, 50]],  # Top line
@@ -49,9 +58,9 @@ class FullPitch:
             [[0.1, 36], [0.1, 44]],
             [[0.2, 36], [0.2, 44]],
             # Right penalty box
-            [[120, 18], [102, 18]],  # Bottom line
-            [[120, 62], [102, 62]],  # Top line
-            [[102, 18], [102, 62]],  # Side line
+            [[w, BOX_BOTTOM], [w - BOX_DEPTH, BOX_BOTTOM]],  # Bottom line
+            [[w, BOX_TOP], [w - BOX_DEPTH, BOX_TOP]],  # Top line
+            [[w - BOX_DEPTH, BOX_BOTTOM], [w - BOX_DEPTH, BOX_TOP]],  # Side line
             # Right goal area
             [[120, 30], [114, 30]],  # Bottom line
             [[120, 50], [114, 50]],  # Top line
@@ -70,19 +79,19 @@ class FullPitch:
                 alpha=0.8,
                 lw=1.5,
                 zorder=3,
-                color=lines_color,
+                color=self.lines_color,
             )
 
         # Left penalty arc
         ax.add_patch(
             patches.Wedge(
-                (12.0, 40),  # Center of the arc: the penalty spot
-                10,  # Radius
+                PENALTY_SPOT,  # Center of the arc: the penalty spot
+                ARC_RADIUS,
                 -53.13,  # Where the arc meets the edge of the box
                 53.13,
                 fill=True,
-                edgecolor=lines_color,
-                facecolor=lines_color,
+                edgecolor=self.lines_color,
+                facecolor=self.lines_color,
                 zorder=4,
                 width=0.02,
                 alpha=0.8,
@@ -92,13 +101,13 @@ class FullPitch:
         # Right penalty arc
         ax.add_patch(
             patches.Wedge(
-                (108.0, 40),  # Center of the arc: the penalty spot
-                10,  # Radius
+                (w - PENALTY_SPOT[0], PENALTY_SPOT[1]),  # Center of the arc: the penalty spot
+                ARC_RADIUS,
                 126.87,  # Where the arc meets the edge of the box
                 233.13,
                 fill=True,
-                edgecolor=lines_color,
-                facecolor=lines_color,
+                edgecolor=self.lines_color,
+                facecolor=self.lines_color,
                 zorder=4,
                 width=0.02,
                 alpha=0.8,
@@ -113,8 +122,8 @@ class FullPitch:
                 0,
                 360,
                 fill=True,
-                edgecolor=lines_color,
-                facecolor=lines_color,
+                edgecolor=self.lines_color,
+                facecolor=self.lines_color,
                 zorder=4,
                 width=0.02,
                 alpha=0.8,
@@ -126,8 +135,8 @@ class FullPitch:
                 (60, 40),  # Middle of the pitch
                 0.5,  # Radius of the center circle
                 fill=True,
-                edgecolor=lines_color,
-                facecolor=lines_color,
+                edgecolor=self.lines_color,
+                facecolor=self.lines_color,
                 zorder=4,
                 alpha=1,
             )
@@ -142,7 +151,7 @@ class FullPitch:
         ax.set_xlim([-5, self.width + 5])
         ax.add_patch(patches.Rectangle((0, 0), self.width, self.height, color=FIG_BACKGROUND_COLOR))
 
-        self._draw_pitch_elements(ax, self.lines_color)
+        self._draw_pitch_elements(ax)
 
         ax.axis("off")
         return ax

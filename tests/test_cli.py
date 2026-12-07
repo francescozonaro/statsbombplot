@@ -127,14 +127,14 @@ def test_missing_team_is_asked_in_a_terminal_and_named_otherwise(terminal, monke
         cli.resolve_team(None, 2, 27)
 
 
-def test_a_story_sets_the_defaults_of_its_flags(monkeypatch):
+def test_a_script_sets_the_defaults_of_its_flags(monkeypatch):
     monkeypatch.setattr("sys.argv", ["script"])
     args = cli.season_args("x", team=True, competition_id=2, season_id=27)
     assert (args.competition_id, args.season_id) == (2, 27)
     assert cli.game_args("x", game_id=7).game_id == 7
 
 
-def test_a_flag_wins_over_the_default_of_the_story(monkeypatch):
+def test_a_flag_wins_over_the_default_of_the_script(monkeypatch):
     monkeypatch.setattr("sys.argv", ["script", "--season-id", "26"])
     assert cli.season_args("x", competition_id=2, season_id=27).season_id == 26
 

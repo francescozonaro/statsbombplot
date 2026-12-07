@@ -14,9 +14,14 @@ from matplotlib.patches import Rectangle, Wedge
 
 from statsbombplot.cli import resolve_season, resolve_team, season_args
 from statsbombplot.config import (
+    ARC_RADIUS,
+    BOX_BOTTOM,
+    BOX_DEPTH,
+    BOX_TOP,
     FIG_BACKGROUND_COLOR,
     GRAY_HEX,
     OUTPUT_DIR,
+    PENALTY_SPOT,
     PITCH_HEIGHT,
     PITCH_WIDTH,
     PLAIN_WHITE_HEX,
@@ -47,8 +52,6 @@ VIEW_BOTTOM, VIEW_TOP = -0.15, PITCH_HEIGHT + 0.15
 # flanks are what lies outside the width of the penalty box (y below 18 or above 62), and the
 # two sides are separate zones. Each zone has the spot where its label goes.
 HALFWAY = PITCH_WIDTH / 2
-BOX_DEPTH, BOX_BOTTOM, BOX_TOP = 18, 18, 62
-SPOT, ARC_RADIUS = (12, 40), 10
 ZONE_LABELS = {
     "area": (9, 54),
     "bottom flank, own half": (30, 9),
@@ -94,7 +97,7 @@ SCATTERS = [
 def zone_of(x: pd.Series, y: pd.Series) -> pd.Series:
     """The zone each point of the pitch is in."""
     in_box = (x < BOX_DEPTH) & y.between(BOX_BOTTOM, BOX_TOP)
-    in_arc = (x - SPOT[0]) ** 2 + (y - SPOT[1]) ** 2 <= ARC_RADIUS**2
+    in_arc = (x - PENALTY_SPOT[0]) ** 2 + (y - PENALTY_SPOT[1]) ** 2 <= ARC_RADIUS**2
     area = in_box | (in_arc & (x >= BOX_DEPTH))
     half = np.where(x < HALFWAY, "own half", "opposite half")
     lane = np.select([y < BOX_BOTTOM, y > BOX_TOP], ["bottom flank", "top flank"], "centre")
@@ -151,7 +154,7 @@ def draw_zone_difference(ax, team_shares: dict, league_shares: dict) -> None:
         "centre, own half": [Rectangle((0, BOX_BOTTOM), HALFWAY, BOX_TOP - BOX_BOTTOM)],
         "area": [
             Rectangle((0, BOX_BOTTOM), BOX_DEPTH, BOX_TOP - BOX_BOTTOM),
-            Wedge(SPOT, ARC_RADIUS, -53.13, 53.13),
+            Wedge(PENALTY_SPOT, ARC_RADIUS, -53.13, 53.13),
         ],
         "bottom flank, own half": [Rectangle((0, 0), HALFWAY, BOX_BOTTOM)],
         "top flank, own half": [Rectangle((0, BOX_TOP), HALFWAY, 80 - BOX_TOP)],
