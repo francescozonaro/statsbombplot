@@ -34,7 +34,6 @@ from statsbombplot.profile import (
     VS_LEAGUE_LIMIT,
     ProfileFigure,
     draw_badge_scatter,
-    games_played,
 )
 
 # ---------------------------------------------------------------------------------------------
@@ -66,6 +65,7 @@ ZONE_LABELS = {
 # Three cards of the same width. The pitch sets the height of the plots.
 CARD_WIDTH = ProfileFigure.equal_widths(3)[0]
 PLOT_HEIGHT = (CARD_WIDTH - 2 * PAD) * (VIEW_TOP - VIEW_BOTTOM) / (VIEW_RIGHT - VIEW_LEFT)
+BADGE_SIZE = 0.6  # inches, as in the shot profile
 ROWS = [([CARD_WIDTH] * 3, PLOT_HEIGHT)]
 
 # The scatterplots, each: caption, (x column, label), (y column, label), what each corner
@@ -107,18 +107,6 @@ def zone_shares(passes: pd.DataFrame) -> dict:
     landed = passes[passes["completed"]]
     counts = zone_of(landed["end_x"], landed["end_y"]).value_counts()
     return {zone: 100 * counts.get(zone, 0) / counts.sum() for zone in ZONE_LABELS}
-
-
-def summarize(passes: pd.DataFrame, games: int) -> dict:
-    """The stat cards: the goalkeeper's passes."""
-    long_passes = passes[passes["is_long"]]
-    return {
-        "Passes per game": f"{len(passes) / games:.1f}",
-        "Long-pass share": f"{passes['is_long'].mean():.1%}",
-        "Pass completion": f"{passes['completed'].mean():.1%}",
-        "Long-pass completion": f"{long_passes['completed'].mean():.1%}",
-        "Average pass length": f"{passes['length'].mean():.1f} yd",
-    }
 
 
 def team_table(season_passes: pd.DataFrame, season_possessions: pd.DataFrame) -> pd.DataFrame:
@@ -215,13 +203,10 @@ def main():
 
     season_passes, season_possessions = load_season(competition_id, season_id)
     team_passes = season_passes[season_passes["team_name"] == team]
-    team_games, league_games = games_played(competition_id, season_id, team)
     table = team_table(season_passes, season_possessions)
 
-    profile = ProfileFigure(ROWS)
-    profile.add_header(
-        team, summarize(team_passes, team_games), summarize(season_passes, league_games)
-    )
+    profile = ProfileFigure(ROWS, header_height=BADGE_SIZE)
+    profile.add_header(team)
 
     ax, key = profile.add_card(0, 0, "Where the passes landed, % points vs league")
     draw_zone_difference(ax, zone_shares(team_passes), zone_shares(season_passes))

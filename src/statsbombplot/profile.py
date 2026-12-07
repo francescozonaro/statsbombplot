@@ -155,16 +155,22 @@ class ProfileFigure:
     """The figure of a profile: stat cards on top and rows of plot cards below.
 
     `rows` has one entry for each row of plot cards, from the top: the width of each of its cards
-    and the height of its plots, all in inches.
+    and the height of its plots, all in inches. `width` is the width of the figure.
     """
 
-    def __init__(self, rows: list[tuple[list[float], float]], header_height: float = STATS_H):
+    def __init__(
+        self,
+        rows: list[tuple[list[float], float]],
+        header_height: float = STATS_H,
+        width: float = FIG_W,
+    ):
+        self.width = width
         self.rows = rows
         self.header_height = header_height
         self.card_heights = [PAD + HEADER + plot_height + PAD for _, plot_height in rows]
         self.cards_height = sum(self.card_heights) + (len(rows) - 1) * GAP
         self.height = FOOTER + self.cards_height + STATS_GAP + header_height + TOP
-        self.fig = plt.figure(figsize=(FIG_W, self.height), dpi=100)
+        self.fig = plt.figure(figsize=(self.width, self.height), dpi=100)
         self.fig.patch.set_facecolor(FIG_BACKGROUND_COLOR)
 
     @staticmethod
@@ -174,7 +180,9 @@ class ProfileFigure:
 
     def place(self, x: float, y: float, width: float, height: float):
         """New axes at a position given in inches from the figure's bottom left corner."""
-        return self.fig.add_axes([x / FIG_W, y / self.height, width / FIG_W, height / self.height])
+        return self.fig.add_axes(
+            [x / self.width, y / self.height, width / self.width, height / self.height]
+        )
 
     def add_card(self, row: int, index: int, caption: str, room: tuple[float, float] = (0, 0)):
         """A white card with its caption. Returns its plot area and where the key line starts.
@@ -187,11 +195,11 @@ class ProfileFigure:
         y = FOOTER + sum(self.card_heights[row + 1 :]) + (len(self.rows) - 1 - row) * GAP
         self.fig.add_artist(
             FancyBboxPatch(
-                (x / FIG_W, y / self.height),
-                widths[index] / FIG_W,
+                (x / self.width, y / self.height),
+                widths[index] / self.width,
                 card_height / self.height,
-                boxstyle=f"round,pad=0,rounding_size={0.1 / FIG_W}",
-                mutation_aspect=FIG_W / self.height,  # keeps the corners round in inches
+                boxstyle=f"round,pad=0,rounding_size={0.1 / self.width}",
+                mutation_aspect=self.width / self.height,  # keeps the corners round in inches
                 facecolor=PLAIN_WHITE_HEX,
                 edgecolor=CARD_BORDER_HEX,
                 linewidth=1,
@@ -201,7 +209,7 @@ class ProfileFigure:
         )
         top = y + card_height - PAD
         self.fig.text(
-            (x + PAD) / FIG_W,
+            (x + PAD) / self.width,
             (top - 0.1) / self.height,
             caption,
             fontsize=9,
@@ -223,7 +231,7 @@ class ProfileFigure:
         self.fig.legend(
             handles=handles,
             loc="center left",
-            bbox_to_anchor=(x / FIG_W, y / self.height),
+            bbox_to_anchor=(x / self.width, y / self.height),
             frameon=False,
             borderpad=0,
             borderaxespad=0,
@@ -238,14 +246,14 @@ class ProfileFigure:
         """The key of a difference from the league: the colour scale and where it is fullest."""
         x, y = key_position
         self.fig.text(
-            x / FIG_W, y / self.height, f"Fewer (≤ -{VS_LEAGUE_LIMIT}%)", fontsize=KEY_SIZE,
+            x / self.width, y / self.height, f"Fewer (≤ -{VS_LEAGUE_LIMIT}%)", fontsize=KEY_SIZE,
             va="center",
         )  # fmt: skip
         bar = self.place(x + 1.0, y - 0.05, 1.2, 0.1)
         bar.imshow(np.linspace(0, 1, 256)[None, :], cmap=VS_LEAGUE_CMAP, aspect="auto")
         bar.axis("off")
         self.fig.text(
-            (x + 2.3) / FIG_W,
+            (x + 2.3) / self.width,
             y / self.height,
             f"More (≥ +{VS_LEAGUE_LIMIT}%)",
             fontsize=KEY_SIZE,
@@ -260,7 +268,7 @@ class ProfileFigure:
         """
         bottom = FOOTER + self.cards_height + STATS_GAP
         size = self.header_height
-        left = MARGIN if team_stats else (FIG_W - size) / 2
+        left = MARGIN if team_stats else (self.width - size) / 2
         crest = self.place(left, bottom, size, size)
         crest.set_xlim(0, 1)
         crest.set_ylim(0, 1)
@@ -269,7 +277,7 @@ class ProfileFigure:
         if team_stats:
             cards_left = MARGIN + size + GAP
             draw_stats(
-                self.place(cards_left, bottom, FIG_W - MARGIN - cards_left, size),
+                self.place(cards_left, bottom, self.width - MARGIN - cards_left, size),
                 team_stats,
                 league_stats,
             )
@@ -277,8 +285,8 @@ class ProfileFigure:
     def save(self, path) -> None:
         """Add the footer and write the image."""
         y = 0.15 / self.height
-        self.fig.text(MARGIN / FIG_W, y, "Data: StatsBomb", fontsize=7, color=GRAY_HEX)
+        self.fig.text(MARGIN / self.width, y, "Data: StatsBomb", fontsize=7, color=GRAY_HEX)
         self.fig.text(
-            1 - MARGIN / FIG_W, y, PERSONAL_WATERMARK, ha="right", fontsize=7, color=GRAY_HEX
+            1 - MARGIN / self.width, y, PERSONAL_WATERMARK, ha="right", fontsize=7, color=GRAY_HEX
         )
         save_figure(self.fig, path)

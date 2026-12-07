@@ -1,8 +1,9 @@
 """A team's season of shots, set against the top five of the league, for a team that attacked directly.
 
-Four plots about shots, each on its own: a map of every shot, how the shots began and how many
-passes came before them, the last two against the top five of the league. What a direct team does
-differently is in red (counter-attacks, shots after at most two passes). Penalties are left
+Three plots about shots, each on its own: a map of every shot, how direct each team of the league
+is against the xG of its shots, and how many passes came before the shots against the top five of
+the league. What a direct team does differently is in red (counter-attacks, shots after at most
+two passes). Penalties are left
 out: they would hide where the chances come from.
 """
 
@@ -35,8 +36,14 @@ from statsbombplot.profile import (
 # ---------------------------------------------------------------------------------------------
 # The part of the pitch that is shown, in StatsBomb yards (x towards the goal, y across)
 # ---------------------------------------------------------------------------------------------
-VIEW_LEFT, VIEW_RIGHT = 80, PITCH_WIDTH + 0.15  # the right edge shows the whole goal line
+# Three equal cards. The height of the plots is the one the map had when the figure had four
+# cards, so the map keeps its scale; the wider card then shows more of the pitch (to the left)
+CARD_WIDTHS = ProfileFigure.equal_widths(3)
+PLOT_HEIGHT = 4.8  # inches
+BADGE_SIZE = 0.6  # inches
+VIEW_RIGHT = PITCH_WIDTH + 0.15  # the right edge shows the whole goal line
 VIEW_BOTTOM, VIEW_TOP = 10, 70
+VIEW_LEFT = VIEW_RIGHT - (VIEW_TOP - VIEW_BOTTOM) * (CARD_WIDTHS[0] - 2 * PAD) / PLOT_HEIGHT
 PENALTY_BOX_LEFT, PENALTY_BOX_BOTTOM, PENALTY_BOX_TOP = 102, 18, 62
 SIX_YARD_LEFT, SIX_YARD_BOTTOM, SIX_YARD_TOP = 114, 30, 50
 PENALTY_SPOT = (108, 40)
@@ -48,14 +55,6 @@ GOAL_BOTTOM, GOAL_TOP = 36, 44
 # ---------------------------------------------------------------------------------------------
 # What is counted
 # ---------------------------------------------------------------------------------------------
-# How a move started, from StatsBomb's play pattern; anything else is "Other"
-SHOT_SOURCES = {
-    "Regular Play": "Open play",
-    "From Counter": "Counter-attack",
-    "From Corner": "Corner",
-    "From Free Kick": "Free kick",
-    "From Throw In": "Throw-in",
-}
 COUNTER = "From Counter"
 # Passes before a shot, in groups: (label, first, last). The first group is the direct shots.
 BUILD_UPS = [
@@ -73,10 +72,6 @@ LEAGUE_BAR_HEX = "#cfcac0"
 TOP_FIVE_BAR_HEX = "#a39d92"
 COUNTER_HEX = "#c8452d"  # the counter-attacks stand out from everything else
 XG_TO_MARKER_AREA = 350
-
-# The plots are as wide as four equal cards leave them, and as high as the cropped pitch needs
-CARD_WIDTHS = ProfileFigure.equal_widths(4)
-PLOT_HEIGHT = (CARD_WIDTHS[0] - 2 * PAD) * (VIEW_TOP - VIEW_BOTTOM) / (VIEW_RIGHT - VIEW_LEFT)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -102,13 +97,6 @@ def directness_table(season_shots: pd.DataFrame) -> pd.DataFrame:
             "xg_per_shot": grouped["xg"].mean(),
         }
     )
-
-
-def shot_sources(shot_rows: pd.DataFrame) -> pd.Series:
-    """Share (in %) of the shots by how the move started, in the order of SHOT_SOURCES."""
-    sources = shot_rows["play_pattern"].map(SHOT_SOURCES).fillna("Other")
-    order = [*SHOT_SOURCES.values(), "Other"]
-    return 100 * sources.value_counts(normalize=True).reindex(order, fill_value=0)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -217,7 +205,7 @@ def main():
     top_five_shots = season_shots[season_shots["team_name"].isin(top_five)]
     top_five_key = marker("s", TOP_FIVE_BAR_HEX, "none", "Top 5")
 
-    profile = ProfileFigure([(CARD_WIDTHS, PLOT_HEIGHT)], header_height=0.8)
+    profile = ProfileFigure([(CARD_WIDTHS, PLOT_HEIGHT)], header_height=BADGE_SIZE)
     profile.add_header(team)
 
     ax, key = profile.add_card(0, 0, "Where the shots were taken")
@@ -231,17 +219,7 @@ def main():
         key,
     )
 
-    ax, key = profile.add_card(0, 1, "How shots began, vs top 5")
-    draw_paired_bars(
-        ax,
-        shot_sources(team_shots),
-        shot_sources(top_five_shots),
-        TOP_FIVE_BAR_HEX,
-        red="Counter-attack",
-    )
-    profile.legend([marker("s", PURPLE_HEX, "none", team), top_five_key], key)
-
-    ax, key = profile.add_card(0, 3, "Passes before shots, vs top 5")
+    ax, key = profile.add_card(0, 2, "Passes before shots, vs top 5")
     draw_paired_bars(
         ax,
         build_up_shares(team_shots),
@@ -251,7 +229,7 @@ def main():
     )
     profile.legend([marker("s", PURPLE_HEX, "none", team), top_five_key], key)
 
-    ax, key = profile.add_card(0, 2, "Going direct and chance quality", SCATTER_ROOM)
+    ax, key = profile.add_card(0, 1, "Going direct and chance quality", SCATTER_ROOM)
     draw_badge_scatter(
         ax,
         directness_table(season_shots),
