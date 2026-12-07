@@ -22,16 +22,18 @@ caching StatsBomb data, extracting events, drawing the pitch, the profile card l
 command-line prompts. It stays the same whatever the plot; it changes only to fix a mistake or do
 something better for everybody.
 
-The plots live in [`stories/`](stories), one folder for each story. A story is a question about one
-match, tournament or season, answered by the few plots that explain it. A new story is a new folder
-with a short README saying what it is about and one script for each plot; each script has the competition, season, game or team of the story as the default of its flags.
+The plots live in two places. New plots are built one at a time in [`stories/`](stories), one folder
+for each story: a question about one match, tournament or season, with a script for each plot, whose
+flags default to the competition, season, game or team of the story. A plot that is worth keeping
+moves to [`archive/`](archive), the same folders kept as a reference: when a new plot is like an
+archived one, start from it. Archived scripts keep running (the tests check them).
 Scripts are standalone and run from the repository root:
 
 ```bash
-python stories/leicester_2015_16/shot_profile.py                # Leicester City, Premier League 2015/16
-python stories/leicester_2015_16/shot_profile.py --team Arsenal # same season, another team
-python stories/euro2020_italy/passing_networks.py               # the final, Italy - England
-python stories/euro2020_italy/passing_networks.py --game-id 3795506
+python archive/leicester_2015_16/shot_profile.py                # Leicester City, Premier League 2015/16
+python archive/leicester_2015_16/shot_profile.py --team Arsenal # same season, another team
+python archive/euro2020_italy/passing_networks.py               # the final, Italy - England
+python archive/euro2020_italy/passing_networks.py --game-id 3795506
 ```
 
 The story supplies the competition, season, team or game; a flag overrides it. Whatever is still
@@ -43,14 +45,14 @@ its flags. Without a terminal (e.g. in CI) all flags are required.
 Images are written to `output/<script_name>/`. Match data is downloaded once from the StatsBomb open data
 and cached in `match_cache/`.
 
-### Euro 2020: Italy win the tournament
+### Archive: Euro 2020, Italy win the tournament
 
 | Script | What it draws |
 | --- | --- |
 | `shot_freeze_frame.py` | Player positions at the moment of a shot (360 data) |
 | `passing_networks.py` | Average positions and pass counts between players |
 
-### Premier League 2015/16: Leicester City win the title
+### Archive: Premier League 2015/16, Leicester City win the title
 
 | Script | What it draws |
 | --- | --- |
@@ -74,7 +76,8 @@ src/statsbombplot/
   events.py        shots and pressing numbers extracted from a game's events
   data/            StatsBomb loader, match model and cached fetching
   pitch/           pitch drawing and zone counting
-stories/           one folder per story, with a README and one runnable script per plot
+stories/           plots in progress, one folder per story
+archive/           finished plots kept as a reference, same layout
 tests/             unit tests (no network needed)
 ```
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch
@@ -36,6 +37,9 @@ VS_LEAGUE_CMAP = LinearSegmentedColormap.from_list(
 # team so that profiles can be compared
 VS_LEAGUE_LIMIT = 10
 
+# Space (inches, left and bottom) a scatterplot's axis labels need inside its card
+SCATTER_ROOM = (0.5, 0.4)
+
 # Layout, in inches
 FIG_W = 16
 MARGIN, GAP, PAD = 0.48, 0.24, 0.18
@@ -51,6 +55,59 @@ def games_played(competition_id: int, season_id: int, team: str) -> tuple[int, i
     """
     team_games = len(get_team_matches_from_season(competition_id, season_id, team))
     return team_games, 2 * len(get_all_matches_from_season(competition_id, season_id))
+
+
+def draw_badge_scatter(
+    ax,
+    table: pd.DataFrame,
+    team: str,
+    x_axis: tuple,
+    y_axis: tuple,
+    corners: tuple,
+    x_format: str = "{:.0%}",
+    y_format: str = "{:.0%}",
+    badge_size: float = 0.055,
+) -> None:
+    """Every team as its badge, the chosen team in colour and the others in grey.
+
+    `table` has one row per team; `badge_size` is the width of a badge as a share of the plot's. The medians (dashed) cut the plot in four, and each corner
+    (top left, top right, bottom left, bottom right) says what it means.
+    """
+    (x_column, x_label), (y_column, y_label) = x_axis, y_axis  # column of `table`, axis label
+    x, y = table[x_column], table[y_column]
+    ax.set_facecolor(FIG_BACKGROUND_COLOR)
+    ax.grid(visible=True, ls=":", color="#d9d5cc", zorder=0)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color("#b9b4aa")
+    ax.tick_params(colors=GRAY_HEX, labelsize=7, length=0)
+    ax.set_xlabel(x_label, fontsize=8, color=GRAY_HEX, labelpad=6)
+    ax.set_ylabel(y_label, fontsize=8, color=GRAY_HEX, labelpad=6)
+    pad_x, pad_y = (
+        (x.max() - x.min()) * 0.1,
+        (y.max() - y.min()) * 0.25,
+    )  # room for the corner texts
+    ax.set_xlim(x.min() - pad_x, x.max() + pad_x)
+    ax.set_ylim(y.min() - pad_y, y.max() + pad_y)
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: x_format.format(value)))
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: y_format.format(value)))
+    ax.axvline(x.median(), ls="--", lw=0.8, color=GRAY_HEX, zorder=1)
+    ax.axhline(y.median(), ls="--", lw=0.8, color=GRAY_HEX, zorder=1)
+    for text, (px, py), align in zip(
+        corners, [(0.03, 0.97), (0.97, 0.97), (0.03, 0.03), (0.97, 0.03)], [
+            ("left", "top"), ("right", "top"), ("left", "bottom"), ("right", "bottom"),
+        ],
+        strict=True,
+    ):  # fmt: skip
+        ax.text(
+            px, py, text, transform=ax.transAxes, ha=align[0], va=align[1],
+            fontsize=7, color=GRAY_HEX, style="italic", zorder=1,
+        )  # fmt: skip
+
+    for other in table.index[table.index != team]:  # others in grey, the chosen team on top
+        draw_team_logo(ax, other, x[other], y[other], size=badge_size, saturation=0)
+    draw_team_logo(ax, team, x[team], y[team], size=badge_size * 1.8, saturation=1)
 
 
 def marker(kind: str, face: str, edge: str, label: str) -> Line2D:
@@ -101,11 +158,12 @@ class ProfileFigure:
     and the height of its plots, all in inches.
     """
 
-    def __init__(self, rows: list[tuple[list[float], float]]):
+    def __init__(self, rows: list[tuple[list[float], float]], header_height: float = STATS_H):
         self.rows = rows
+        self.header_height = header_height
         self.card_heights = [PAD + HEADER + plot_height + PAD for _, plot_height in rows]
         self.cards_height = sum(self.card_heights) + (len(rows) - 1) * GAP
-        self.height = FOOTER + self.cards_height + STATS_GAP + STATS_H + TOP
+        self.height = FOOTER + self.cards_height + STATS_GAP + header_height + TOP
         self.fig = plt.figure(figsize=(FIG_W, self.height), dpi=100)
         self.fig.patch.set_facecolor(FIG_BACKGROUND_COLOR)
 
@@ -194,18 +252,27 @@ class ProfileFigure:
             va="center",
         )
 
-    def add_header(self, team: str, team_stats: dict, league_stats: dict) -> None:
-        """The crest, a square as high as the stat cards and aligned with them, and the cards."""
+    def add_header(
+        self, team: str, team_stats: dict | None = None, league_stats: dict | None = None
+    ) -> None:
+        """The team's crest. With stats, the crest is a square as high as the stat cards, aligned
+        with them to its right; without, it is centred on its own.
+        """
         bottom = FOOTER + self.cards_height + STATS_GAP
-        crest = self.place(MARGIN, bottom, STATS_H, STATS_H)
+        size = self.header_height
+        left = MARGIN if team_stats else (FIG_W - size) / 2
+        crest = self.place(left, bottom, size, size)
         crest.set_xlim(0, 1)
         crest.set_ylim(0, 1)
         crest.axis("off")
         draw_team_logo(crest, team, 0.5, 0.5, size=1.0, saturation=1)
-        left = MARGIN + STATS_H + GAP
-        draw_stats(
-            self.place(left, bottom, FIG_W - MARGIN - left, STATS_H), team_stats, league_stats
-        )
+        if team_stats:
+            cards_left = MARGIN + size + GAP
+            draw_stats(
+                self.place(cards_left, bottom, FIG_W - MARGIN - cards_left, size),
+                team_stats,
+                league_stats,
+            )
 
     def save(self, path) -> None:
         """Add the footer and write the image."""

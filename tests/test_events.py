@@ -10,14 +10,18 @@ def make_events(rows):
         [
             {
                 "game_id": 1,
+                "index": position,
+                "possession": 1,
+                "possession_team_name": team,
                 "type_name": type_name,
                 "team_name": team,
+                "player_name": "Player",
                 "location": location,
                 "extra": extra,
                 "period_id": period,
                 "play_pattern_name": "Regular Play",
             }
-            for type_name, team, location, extra, period in rows
+            for position, (type_name, team, location, extra, period) in enumerate(rows)
         ]
     )
 
@@ -39,6 +43,22 @@ def test_shots_reads_xg_goal_and_location():
         0.2,
         True,
     )
+
+
+def test_shots_count_the_passes_of_the_team_before_them():
+    pass_row = ("Pass", "A", [30.0, 40.0], {"pass": {}}, 1)
+    other = ("Pass", "B", [60.0, 40.0], {"pass": {}}, 1)
+    rows = [pass_row, other, pass_row, shot("A", [100.0, 30.0], 0.2)]
+    assert events.shots(make_events(rows)).iloc[0]["passes_before"] == 2
+
+
+def test_cumulative_goals_and_xg_stay_flat_in_games_without_a_shot():
+    player_shots = pd.DataFrame(
+        {"game_id": [1, 1, 3], "is_goal": [True, False, True], "xg": [0.5, 0.25, 0.25]}
+    )
+    table = events.cumulative_goals_and_xg(player_shots, [1, 2, 3])
+    assert list(table["goals"]) == [1, 1, 2]
+    assert list(table["xg"]) == [0.75, 0.75, 1.0]
 
 
 def test_shots_skips_other_events_and_penalty_shootouts():

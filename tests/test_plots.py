@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-PLOTS = sorted((Path(__file__).parent.parent / "stories").glob("*/*.py"))
+ROOT = Path(__file__).parent.parent
+PLOTS = sorted([*(ROOT / "stories").glob("*/*.py"), *(ROOT / "archive").glob("*/*.py")])
 
 
 @pytest.mark.parametrize("script", PLOTS, ids=lambda p: f"{p.parent.name}/{p.stem}")

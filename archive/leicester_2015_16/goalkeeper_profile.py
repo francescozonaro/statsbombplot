@@ -6,7 +6,6 @@ scatterplots of every team's goalkeeper, with the chosen team highlighted: how f
 that the goalkeeper starts get, and how the goalkeeper copes with pressure.
 """
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import TwoSlopeNorm
@@ -27,12 +26,14 @@ from statsbombplot.data import (
 )
 from statsbombplot.events import goalkeeper_passes, goalkeeper_possessions
 from statsbombplot.pitch import FullPitch
-from statsbombplot.plotting import apply_style, draw_team_logo
+from statsbombplot.plotting import apply_style
 from statsbombplot.profile import (
     PAD,
+    SCATTER_ROOM,
     VS_LEAGUE_CMAP,
     VS_LEAGUE_LIMIT,
     ProfileFigure,
+    draw_badge_scatter,
     games_played,
 )
 
@@ -66,8 +67,6 @@ ZONE_LABELS = {
 CARD_WIDTH = ProfileFigure.equal_widths(3)[0]
 PLOT_HEIGHT = (CARD_WIDTH - 2 * PAD) * (VIEW_TOP - VIEW_BOTTOM) / (VIEW_RIGHT - VIEW_LEFT)
 ROWS = [([CARD_WIDTH] * 3, PLOT_HEIGHT)]
-SCATTER_ROOM = (0.5, 0.4)  # inches left of and below a scatterplot for its axis labels
-OTHER_TEAMS_HEX = "#b9b4aa"
 
 # The scatterplots, each: caption, (x column, label), (y column, label), what each corner
 # means (top left, top right, bottom left, bottom right), as listed in team_table
@@ -194,48 +193,6 @@ def draw_zone_difference(ax, team_shares: dict, league_shares: dict) -> None:
         )
 
 
-def draw_scatter(ax, table: pd.DataFrame, team: str, x_axis: tuple, y_axis: tuple, corners: tuple):
-    """Every team's goalkeeper as its badge, the chosen team in colour and the others in grey.
-
-    The league medians (dashed) cut the plot in four, and each corner says what it means.
-    """
-    (x_column, x_label), (y_column, y_label) = x_axis, y_axis
-    x, y = table[x_column], table[y_column]
-    ax.set_facecolor(FIG_BACKGROUND_COLOR)
-    ax.grid(visible=True, ls=":", color="#d9d5cc", zorder=0)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color("#b9b4aa")
-    ax.tick_params(colors=GRAY_HEX, labelsize=7, length=0)
-    ax.set_xlabel(x_label, fontsize=8, color=GRAY_HEX, labelpad=6)
-    ax.set_ylabel(y_label, fontsize=8, color=GRAY_HEX, labelpad=6)
-    pad_x, pad_y = (
-        (x.max() - x.min()) * 0.1,
-        (y.max() - y.min()) * 0.25,
-    )  # room for the corner texts
-    ax.set_xlim(x.min() - pad_x, x.max() + pad_x)
-    ax.set_ylim(y.min() - pad_y, y.max() + pad_y)
-    for axis in (ax.xaxis, ax.yaxis):
-        axis.set_major_formatter(plt.FuncFormatter(lambda value, _: f"{value:.0%}"))
-    ax.axvline(x.median(), ls="--", lw=0.8, color=GRAY_HEX, zorder=1)
-    ax.axhline(y.median(), ls="--", lw=0.8, color=GRAY_HEX, zorder=1)
-    for text, (px, py), align in zip(
-        corners, [(0.03, 0.97), (0.97, 0.97), (0.03, 0.03), (0.97, 0.03)], [
-            ("left", "top"), ("right", "top"), ("left", "bottom"), ("right", "bottom"),
-        ],
-        strict=True,
-    ):  # fmt: skip
-        ax.text(
-            px, py, text, transform=ax.transAxes, ha=align[0], va=align[1],
-            fontsize=7, color=GRAY_HEX, style="italic", zorder=1,
-        )  # fmt: skip
-
-    for other in table.index[table.index != team]:  # others in grey, the chosen team on top
-        draw_team_logo(ax, other, x[other], y[other], size=0.055, saturation=0)
-    draw_team_logo(ax, team, x[team], y[team], size=0.1, saturation=1)
-
-
 def load_season(competition_id: int, season_id: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Every goalkeeper pass of the season, and every possession that began with one."""
     matches = [match.events for match in iter_season_matches(competition_id, season_id)]
@@ -273,7 +230,7 @@ def main():
     median = Line2D([], [], ls="--", lw=0.8, color=GRAY_HEX, label="League median")
     for index, (caption, x_axis, y_axis, corners) in enumerate(SCATTERS):
         ax, key = profile.add_card(0, index + 1, caption, SCATTER_ROOM)
-        draw_scatter(ax, table, team, x_axis, y_axis, corners)
+        draw_badge_scatter(ax, table, team, x_axis, y_axis, corners)
         profile.legend([median], key)
 
     profile.save(

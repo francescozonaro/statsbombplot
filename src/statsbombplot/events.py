@@ -14,25 +14,45 @@ PENALTY_SHOOTOUT_PERIOD = 5
 
 
 def shots(events: pd.DataFrame) -> pd.DataFrame:
-    """Return one row per shot: game_id, team_name, x, y, xg, is_goal, shot_type, play_pattern.
+    """Return one row per shot: game_id, team_name, player_name, x, y, xg, is_goal, shot_type,
+    play_pattern, passes_before.
 
     Penalty shoot-outs are not included. `shot_type` is "Open Play", "Free Kick" or "Penalty".
+    `passes_before` is the number of passes the team made in the possession before the shot.
     """
     is_shot = (events["type_name"] == "Shot") & (events["period_id"] != PENALTY_SHOOTOUT_PERIOD)
     rows = events[is_shot]
     details = [extra["shot"] for extra in rows["extra"]]
+
+    # A team's events in a possession, in order (a shot can come just after the other team's
+    # possession was recorded, so the team and not the possession's owner is what groups them)
+    play = events.sort_values("index")
+    team_possession = [play["game_id"], play["possession"], play["team_name"]]
+    is_pass = play["type_name"] == "Pass"
+    passes_before = is_pass.groupby(team_possession).cumsum() - is_pass
     return pd.DataFrame(
         {
             "game_id": rows["game_id"].to_numpy(),
             "team_name": rows["team_name"].to_numpy(),
+            "player_name": rows["player_name"].to_numpy(),
             "x": [location[0] for location in rows["location"]],
             "y": [location[1] for location in rows["location"]],
             "xg": [shot["statsbomb_xg"] for shot in details],
             "is_goal": [shot["outcome"]["name"] == "Goal" for shot in details],
             "shot_type": [shot["type"]["name"] for shot in details],
             "play_pattern": rows["play_pattern_name"].to_numpy(),
+            "passes_before": passes_before.loc[rows.index].to_numpy(),
         }
     )
+
+
+def cumulative_goals_and_xg(player_shots: pd.DataFrame, game_ids: list[int]) -> pd.DataFrame:
+    """A player's goals and xG added up over the games, one row for each game in `game_ids`.
+
+    A game in which the player did not shoot adds nothing: the lines stay flat.
+    """
+    per_game = player_shots.groupby("game_id").agg(goals=("is_goal", "sum"), xg=("xg", "sum"))
+    return per_game.reindex(game_ids, fill_value=0).cumsum().reset_index(drop=True)
 
 
 def shot_distance(x: pd.Series, y: pd.Series) -> pd.Series:

@@ -20,3 +20,6 @@ env/
 # Generated data and outputs
 output/
 match_cache/
+
+# uv lockfile (dependencies are declared in pyproject.toml)
+uv.lock
