@@ -144,8 +144,9 @@ class Loader:
         eventsdf["related_events"] = eventsdf["related_events"].apply(
             lambda d: d if isinstance(d, list) else []
         )
-        eventsdf["under_pressure"] = eventsdf["under_pressure"].fillna(False).astype(bool)
-        eventsdf["counterpress"] = eventsdf["counterpress"].fillna(False).astype(bool)
+        # StatsBomb leaves these out instead of writing false
+        eventsdf["under_pressure"] = eventsdf["under_pressure"].eq(True)
+        eventsdf["counterpress"] = eventsdf["counterpress"].eq(True)
         eventsdf.rename(
             columns={"id": "event_id", "period": "period_id", "match_id": "game_id"},
             inplace=True,

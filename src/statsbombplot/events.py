@@ -73,7 +73,7 @@ def goalkeeper_passes(events: pd.DataFrame) -> pd.DataFrame:
             "length": lengths,
             "is_long": lengths > np.array(thresholds),
             "completed": ["outcome" not in detail for detail in details],
-            "pressed": rows["under_pressure"].fillna(False).astype(bool).to_numpy(),
+            "pressed": rows["under_pressure"].to_numpy(dtype=bool),
         }
     )
 

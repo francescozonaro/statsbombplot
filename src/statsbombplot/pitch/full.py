@@ -153,6 +153,7 @@ class FullPitch:
 
         self._draw_pitch_elements(ax)
 
+        ax.set_aspect("equal")  # so that the circles are round
         ax.axis("off")
         return ax
 

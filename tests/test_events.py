@@ -75,7 +75,7 @@ def test_goalkeeper_passes_read_length_completion_and_end_location():
     ]
     frame = make_events(rows)
     frame["position_name"] = "Goalkeeper"
-    frame["under_pressure"] = [False, True, None]
+    frame["under_pressure"] = [False, True, False]
     table = events.goalkeeper_passes(frame)
     assert list(table["pressed"]) == [False, True, False]
     assert list(table["is_long"]) == [True, True, False]

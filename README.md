@@ -68,8 +68,9 @@ in the team's Fotmob URL.
 src/statsbombplot/
   config.py        paths, colors, pitch dimensions
   cli.py           command-line flags and interactive prompts
-  plotting.py      shared matplotlib helpers (style, logos, save, grids)
-  events.py        shots and pressing numbers extracted from a game's events
+  plotting.py      shared matplotlib helpers (style, logos, save)
+  events.py        shots, goalkeeper passes and possessions extracted from a game's events
+  profile.py       the layout of the team profile images (cards, badge scatter, keys)
   data/            StatsBomb loader, match model and cached fetching
   pitch/           pitch drawing
 plots/             one script for each plot

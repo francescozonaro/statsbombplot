@@ -38,3 +38,12 @@ def test_logo_is_an_inset_axes_at_the_data_point(monkeypatch):
         ax.get_position().x0 + ax.get_position().width / 2
     )
     plt.close(fig)
+
+
+def test_pitch_keeps_its_proportions():
+    from statsbombplot.pitch import FullPitch
+
+    fig, ax = plt.subplots(figsize=(15, 10))
+    FullPitch().draw(ax)
+    assert ax.get_aspect() == 1.0  # equal: a circle is not stretched
+    plt.close(fig)
