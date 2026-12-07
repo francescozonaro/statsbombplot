@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-PLOTS = sorted((Path(__file__).parent.parent / "plots").glob("*.py"))
+PLOTS = sorted((Path(__file__).parent.parent / "stories").glob("*/*.py"))
 
 
-@pytest.mark.parametrize("script", PLOTS, ids=lambda p: p.stem)
+@pytest.mark.parametrize("script", PLOTS, ids=lambda p: f"{p.parent.name}/{p.stem}")
 def test_plot_script_loads_and_shows_its_flags(script):
     """Importing the script and parsing its flags needs no network, so typos are caught here."""
     result = subprocess.run(

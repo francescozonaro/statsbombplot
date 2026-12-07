@@ -23,8 +23,6 @@ from statsbombplot.config import (
     PURPLE_HEX,
 )
 from statsbombplot.data import (
-    get_all_matches_from_season,
-    get_team_matches_from_season,
     iter_season_matches,
 )
 from statsbombplot.events import shot_distance, shots
@@ -35,6 +33,7 @@ from statsbombplot.profile import (
     VS_LEAGUE_CMAP,
     VS_LEAGUE_LIMIT,
     ProfileFigure,
+    games_played,
     marker,
 )
 
@@ -226,15 +225,17 @@ def load_season_shots(competition_id: int, season_id: int) -> pd.DataFrame:
 def main():
     apply_style()
     args = season_args(
-        "Where a team's shots come from over a season, compared with the league.", team=True
+        "Where a team's shots come from over a season, compared with the league.",
+        team="Leicester City",
+        competition_id=2,  # Premier League
+        season_id=27,  # 2015/16
     )
     competition_id, season_id = resolve_season(args.competition_id, args.season_id)
     team = resolve_team(args.team, competition_id, season_id)
 
     season_shots = load_season_shots(competition_id, season_id)
     team_shots = season_shots[season_shots["team_name"] == team]
-    team_games = len(get_team_matches_from_season(competition_id, season_id, team))
-    league_games = 2 * len(get_all_matches_from_season(competition_id, season_id))
+    team_games, league_games = games_played(competition_id, season_id, team)
 
     profile = ProfileFigure([(CARD_WIDTHS, PLOT_HEIGHT)])
     profile.add_header(

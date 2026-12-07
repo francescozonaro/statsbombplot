@@ -23,8 +23,6 @@ from statsbombplot.config import (
     PLAIN_WHITE_HEX,
 )
 from statsbombplot.data import (
-    get_all_matches_from_season,
-    get_team_matches_from_season,
     iter_season_matches,
 )
 from statsbombplot.events import goalkeeper_passes, goalkeeper_possessions
@@ -35,6 +33,7 @@ from statsbombplot.profile import (
     VS_LEAGUE_CMAP,
     VS_LEAGUE_LIMIT,
     ProfileFigure,
+    games_played,
 )
 
 # ---------------------------------------------------------------------------------------------
@@ -63,8 +62,6 @@ ZONE_LABELS = {
 # ---------------------------------------------------------------------------------------------
 # Look
 # ---------------------------------------------------------------------------------------------
-SCATTER_ROOM = (0.5, 0.4)  # inches left of and below a scatterplot for its axis labels
-OTHER_TEAMS_HEX = "#b9b4aa"
 # Three cards of the same width. The pitch sets the height of the plots.
 CARD_WIDTH = ProfileFigure.equal_widths(3)[0]
 PLOT_HEIGHT = (CARD_WIDTH - 2 * PAD) * (VIEW_TOP - VIEW_BOTTOM) / (VIEW_RIGHT - VIEW_LEFT)
@@ -252,15 +249,16 @@ def main():
     apply_style()
     args = season_args(
         "How a team's goalkeeper distributes the ball over a season, compared with the league.",
-        team=True,
+        team="Leicester City",
+        competition_id=2,  # Premier League
+        season_id=27,  # 2015/16
     )
     competition_id, season_id = resolve_season(args.competition_id, args.season_id)
     team = resolve_team(args.team, competition_id, season_id)
 
     season_passes, season_possessions = load_season(competition_id, season_id)
     team_passes = season_passes[season_passes["team_name"] == team]
-    team_games = len(get_team_matches_from_season(competition_id, season_id, team))
-    league_games = 2 * len(get_all_matches_from_season(competition_id, season_id))
+    team_games, league_games = games_played(competition_id, season_id, team)
     table = team_table(season_passes, season_possessions)
 
     profile = ProfileFigure(ROWS)

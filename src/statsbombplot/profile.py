@@ -20,6 +20,7 @@ from .config import (
     PLAIN_WHITE_HEX,
     PURPLE_HEX,
 )
+from .data import get_all_matches_from_season, get_team_matches_from_season
 from .plotting import draw_team_logo, save_figure
 
 CARD_BORDER_HEX = "#e3dfd6"
@@ -40,6 +41,16 @@ FIG_W = 16
 MARGIN, GAP, PAD = 0.48, 0.24, 0.18
 HEADER = 0.62  # a plot card's caption and key
 FOOTER, STATS_H, STATS_GAP, TOP = 0.45, 1.0, 0.25, 0.15
+
+
+def games_played(competition_id: int, season_id: int, team: str) -> tuple[int, int]:
+    """The games a team played in the season, and the team-games of the whole league.
+
+    A league's total is each game counted twice, once for each team, so that per-game averages
+    of the league and of the team are made over the same kind of unit.
+    """
+    team_games = len(get_team_matches_from_season(competition_id, season_id, team))
+    return team_games, 2 * len(get_all_matches_from_season(competition_id, season_id))
 
 
 def marker(kind: str, face: str, edge: str, label: str) -> Line2D:

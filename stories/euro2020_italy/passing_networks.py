@@ -35,7 +35,9 @@ PLAYER_MAPPINGS = {
 
 def main():
     apply_style()
-    args = game_args("Passing network of each team in a match.")
+    args = game_args(
+        "Passing network of each team in a match.", game_id=3795506
+    )  # Italy - England, the final
     game_id = resolve_game(args.game_id)
     match = fetch_match(game_id)
     for identifier, team_name, team_color in zip(

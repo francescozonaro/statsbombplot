@@ -123,10 +123,15 @@ def resolve_game(game_id: int | None) -> int:
     return choose("Game:", [(int(r.game_id), _game_label(r)) for r in games.itertuples()])
 
 
-def game_args(description: str) -> argparse.Namespace:
-    """Parse the flags of a single-game script."""
+def game_args(description: str, **defaults: Any) -> argparse.Namespace:
+    """Parse the flags of a single-game script.
+
+    A story passes the game it is about as a default (`game_id=...`), so that its script needs
+    no question; the flag still lets one pick another game.
+    """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--game-id", type=int, help="StatsBomb game id (asked if omitted)")
+    parser.set_defaults(**defaults)
     return parser.parse_args()
 
 
@@ -142,13 +147,23 @@ def resolve_team(team: str | None, competition_id: int, season_id: int) -> str:
     return matches[0]
 
 
-def season_args(description: str, team: bool = False) -> argparse.Namespace:
-    """Parse the flags of a whole-season script; `team=True` adds an optional --team."""
+def season_args(description: str, team: bool | str = False, **defaults: Any) -> argparse.Namespace:
+    """Parse the flags of a whole-season script.
+
+    `team=True` adds an optional --team; a team's name there makes it the default. A story
+    passes the season it is about as defaults (`competition_id=...`, `season_id=...`), so that
+    its script needs no question; the flags still let one pick another.
+    """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
         "--competition-id", type=int, help="StatsBomb competition id (asked if omitted)"
     )
     parser.add_argument("--season-id", type=int, help="StatsBomb season id (asked if omitted)")
     if team:
-        parser.add_argument("--team", help="team name as in StatsBomb (asked if omitted)")
+        parser.add_argument(
+            "--team",
+            default=team if isinstance(team, str) else None,
+            help="team name as in StatsBomb (asked if omitted)",
+        )
+    parser.set_defaults(**defaults)
     return parser.parse_args()

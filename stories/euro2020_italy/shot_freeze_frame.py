@@ -27,7 +27,9 @@ OUTCOME_PHRASE = {
 
 def main():
     apply_style()
-    args = game_args("Freeze frame of the players at the moment of a shot.")
+    args = game_args(
+        "Freeze frame of the players at the moment of a shot.", game_id=3795506
+    )  # Italy - England, the final
     game_id = resolve_game(args.game_id)
     match = fetch_match(game_id=game_id)
 
