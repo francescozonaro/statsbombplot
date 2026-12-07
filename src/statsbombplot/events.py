@@ -8,8 +8,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .config import PITCH_HEIGHT, PITCH_WIDTH
-
 PENALTY_SHOOTOUT_PERIOD = 5
 
 
@@ -26,7 +24,8 @@ def shots(events: pd.DataFrame) -> pd.DataFrame:
 
     # A team's events in a possession, in order (a shot can come just after the other team's
     # possession was recorded, so the team and not the possession's owner is what groups them)
-    play = events.sort_values("index")
+    # Only passes and shots matter for the count, and they are a small part of the events
+    play = events[events["type_name"].isin(["Pass", "Shot"])].sort_values("index")
     team_possession = [play["game_id"], play["possession"], play["team_name"]]
     is_pass = play["type_name"] == "Pass"
     passes_before = is_pass.groupby(team_possession).cumsum() - is_pass
@@ -44,20 +43,6 @@ def shots(events: pd.DataFrame) -> pd.DataFrame:
             "passes_before": passes_before.loc[rows.index].to_numpy(),
         }
     )
-
-
-def cumulative_goals_and_xg(player_shots: pd.DataFrame, game_ids: list[int]) -> pd.DataFrame:
-    """A player's goals and xG added up over the games, one row for each game in `game_ids`.
-
-    A game in which the player did not shoot adds nothing: the lines stay flat.
-    """
-    per_game = player_shots.groupby("game_id").agg(goals=("is_goal", "sum"), xg=("xg", "sum"))
-    return per_game.reindex(game_ids, fill_value=0).cumsum().reset_index(drop=True)
-
-
-def shot_distance(x: pd.Series, y: pd.Series) -> pd.Series:
-    """Distance from each shot to the centre of the goal line."""
-    return np.hypot(PITCH_WIDTH - x, PITCH_HEIGHT / 2 - y)
 
 
 # A goalkeeper pass is long above this many yards: lower for high balls, which are always kicks

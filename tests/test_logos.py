@@ -9,6 +9,16 @@ from statsbombplot.config import FOTMOB_URL, TEAM_LOGO_URL
 from statsbombplot.plotting import load_team_logo
 
 
+@pytest.fixture(autouse=True)
+def fresh_logo_state():
+    """Logos are cached for a run, and a failed connection is remembered: start each test clean."""
+    plotting._network_down = False
+    load_team_logo.cache_clear()
+    yield
+    plotting._network_down = False
+    load_team_logo.cache_clear()
+
+
 def test_logo_table_covers_clubs_and_national_teams():
     assert TEAM_LOGO_URL["Arsenal"] == f"{FOTMOB_URL}9825.png"
     assert TEAM_LOGO_URL["Italy"].startswith(FOTMOB_URL)
@@ -67,6 +77,43 @@ def test_failed_download_falls_back_to_no_logo(monkeypatch, kind):
 
     monkeypatch.setattr(plotting.urllib.request, "urlopen", fake_urlopen)
     assert load_team_logo("Arsenal") is None
+
+
+def test_after_a_connection_failure_no_other_logo_is_tried(monkeypatch):
+    calls = []
+
+    def fake_urlopen(url, timeout=None):
+        calls.append(url)
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(plotting.urllib.request, "urlopen", fake_urlopen)
+    assert load_team_logo("Arsenal") is None
+    assert load_team_logo("Italy") is None
+    assert len(calls) == 1
+
+
+def test_a_missing_logo_does_not_stop_the_others(monkeypatch):
+    def fake_urlopen(url, timeout=None):
+        if "9825" in url:  # Arsenal
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, io.BytesIO(b""))
+        return _Response(_png_bytes())
+
+    monkeypatch.setattr(plotting.urllib.request, "urlopen", fake_urlopen)
+    assert load_team_logo("Arsenal") is None
+    assert load_team_logo("Italy") is not None
+
+
+def test_logo_is_downloaded_once_for_a_run(monkeypatch):
+    calls = []
+
+    def fake_urlopen(url, timeout=None):
+        calls.append(url)
+        return _Response(_png_bytes())
+
+    monkeypatch.setattr(plotting.urllib.request, "urlopen", fake_urlopen)
+    load_team_logo("Arsenal")
+    load_team_logo("Arsenal")
+    assert len(calls) == 1
 
 
 def test_unreadable_image_falls_back_to_no_logo(monkeypatch):

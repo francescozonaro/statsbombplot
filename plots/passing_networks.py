@@ -11,6 +11,7 @@ Modified Jun 24 2023
 import matplotlib.lines as mlines
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
+import pandas as pd
 
 from statsbombplot.cli import game_args, resolve_game
 from statsbombplot.config import (
@@ -33,6 +34,45 @@ PLAYER_MAPPINGS = {
 }
 
 
+def network_tables(events: pd.DataFrame, team_id: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The numbers of one team's passing network, from the passes before its first substitution.
+
+    Returns `player_stats` (one row per passer: number of passes, average x and y) and
+    `pair_pass_count` (how many passes went between two players, either way, for the pairs with
+    more than 3). Only completed passes with a recipient count, and a pair is kept only when both
+    of its players made a pass, so that each has a position.
+    """
+    df = events[events["team_id"] == team_id]
+    id_first_sub = df[df.type_name == "Substitution"].index.min()
+    # a team that made no substitution keeps all its passes
+    is_before_first_sub = df.index < id_first_sub if pd.notna(id_first_sub) else True
+    is_pass = df.type_name == "Pass"
+    df = df[is_before_first_sub & is_pass]
+
+    is_successful = df["extra"].apply(lambda x: "outcome" not in x["pass"])
+    df = df[is_successful].reset_index(drop=True)
+
+    df["pass_data"] = df["extra"].apply(lambda x: x.get("pass", {}))
+    df["receiver"] = df["pass_data"].apply(lambda x: x.get("recipient", {}).get("name"))
+
+    df = df[df["receiver"].notna()].copy()  # a few passes have no recipient
+    df["player_name"] = df["player_name"].replace(PLAYER_MAPPINGS)
+    df["receiver"] = df["receiver"].replace(PLAYER_MAPPINGS)
+    df["pair"] = [tuple(sorted(pair)) for pair in zip(df["player_name"], df["receiver"])]
+    df[["x", "y"]] = df["location"].tolist()
+    df["y"] = 80 - df["y"]
+
+    player_stats = df.groupby("player_name").agg(
+        num_passes=("player_name", "size"),
+        x=("x", "mean"),
+        y=("y", "mean"),
+    )
+    pair_pass_count = df.groupby("pair").size().to_frame("num_passes")
+    pair_pass_count = pair_pass_count[pair_pass_count["num_passes"] > 3]
+    both_known = [all(p in player_stats.index for p in pair) for pair in pair_pass_count.index]
+    return player_stats, pair_pass_count[both_known]
+
+
 def main():
     apply_style()
     args = game_args(
@@ -43,38 +83,7 @@ def main():
     for identifier, team_name, team_color in zip(
         match.team_ids, match.team_names, (HOME_TEAM_COLOR, AWAY_TEAM_COLOR)
     ):
-        # Data
-        df = match.events[match.events["team_id"] == identifier]
-        id_first_sub = df[df.type_name == "Substitution"].index.min()
-        is_before_first_sub = df.index < id_first_sub
-        is_pass = df.type_name == "Pass"
-        df = df[is_before_first_sub & is_pass]
-
-        is_successful = df["extra"].apply(lambda x: "outcome" not in x["pass"])
-        df = df[is_successful].reset_index(drop=True)
-
-        df["pass_data"] = df["extra"].apply(lambda x: x.get("pass", {}))
-        df["receiver"] = df["pass_data"].apply(lambda x: x.get("recipient", {}).get("name"))
-        df["location_end"] = df["pass_data"].apply(lambda x: x.get("end_location"))
-
-        df["player_name"] = df["player_name"].replace(PLAYER_MAPPINGS)
-        df["receiver"] = df["receiver"].replace(PLAYER_MAPPINGS)
-        df["pair_key"] = df.apply(
-            lambda x: "_".join(sorted([x["player_name"], x["receiver"]])), axis=1
-        )
-        df[["x", "y"]] = df["location"].tolist()
-        df[["x_end", "y_end"]] = df["location_end"].tolist()
-        df["y"] = 80 - df["y"]
-        df["y_end"] = 80 - df["y_end"]
-        df = df[["player_name", "x", "y", "receiver", "x_end", "y_end", "pair_key"]]
-
-        player_stats = df.groupby("player_name").agg(
-            num_passes=("player_name", "size"),
-            x=("x", "mean"),
-            y=("y", "mean"),
-        )
-        pair_pass_count = df.groupby("pair_key").size().to_frame("num_passes")
-        pair_pass_count = pair_pass_count[pair_pass_count["num_passes"] > 3]
+        player_stats, pair_pass_count = network_tables(match.events, identifier)
         max_player_pass_count = player_stats.num_passes.max()
         max_pair_pass_count = pair_pass_count.num_passes.max()
 
@@ -84,8 +93,8 @@ def main():
         ax.set_facecolor(FIG_BACKGROUND_COLOR)
         pitch.draw(ax)
 
-        for pair_key, row in pair_pass_count.iterrows():
-            player1, player2 = pair_key.split("_")
+        for pair, row in pair_pass_count.iterrows():
+            player1, player2 = pair
             player1_x = player_stats.loc[player1]["x"]
             player1_y = player_stats.loc[player1]["y"]
             player2_x = player_stats.loc[player2]["x"]

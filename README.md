@@ -6,7 +6,7 @@ a StatsBomb-coordinate pitch.
 
 ## Installation
 
-Requires Python 3.9+.
+Requires Python 3.10+.
 
 ```bash
 git clone https://github.com/francescozonaro/statsbombplot.git
@@ -50,7 +50,7 @@ Premier League 2015/16, for the season plots.
 | Script | What it draws |
 | --- | --- |
 | `passing_networks.py` | Average positions and pass counts between players, one network for each team |
-| `shot_freeze_frame.py` | Player positions at the moment of a shot (360 data) |
+| `shot_freeze_frame.py` | Player positions at the moment of a shot (from the shot's own freeze frame) |
 | `shot_map.py` | Every shot of a match on one pitch, sized by xG |
 | `shot_profile.py` | One team's non-penalty shots: a map, how direct it is against the league, and the passes before its shots against the top five |
 | `goalkeeper_profile.py` | One team's goalkeeper passing against the league: where the passes landed, how far the possessions it starts get, and how it copes with pressure |
@@ -71,7 +71,7 @@ src/statsbombplot/
   plotting.py      shared matplotlib helpers (style, logos, save, grids)
   events.py        shots and pressing numbers extracted from a game's events
   data/            StatsBomb loader, match model and cached fetching
-  pitch/           pitch drawing and zone counting
+  pitch/           pitch drawing
 plots/             one script for each plot
 tests/             unit tests (no network needed)
 ```

@@ -1,5 +1,4 @@
 import pandas as pd
-import pytest
 
 from statsbombplot import events
 
@@ -52,15 +51,6 @@ def test_shots_count_the_passes_of_the_team_before_them():
     assert events.shots(make_events(rows)).iloc[0]["passes_before"] == 2
 
 
-def test_cumulative_goals_and_xg_stay_flat_in_games_without_a_shot():
-    player_shots = pd.DataFrame(
-        {"game_id": [1, 1, 3], "is_goal": [True, False, True], "xg": [0.5, 0.25, 0.25]}
-    )
-    table = events.cumulative_goals_and_xg(player_shots, [1, 2, 3])
-    assert list(table["goals"]) == [1, 1, 2]
-    assert list(table["xg"]) == [0.75, 0.75, 1.0]
-
-
 def test_shots_skips_other_events_and_penalty_shootouts():
     rows = [
         shot("A", [100.0, 30.0], 0.2),
@@ -68,11 +58,6 @@ def test_shots_skips_other_events_and_penalty_shootouts():
         ("Pass", "A", [50.0, 40.0], {"pass": {}}, 1),
     ]
     assert len(events.shots(make_events(rows))) == 1
-
-
-def test_shot_distance_is_measured_to_the_middle_of_the_goal_line():
-    distance = events.shot_distance(pd.Series([108.0, 120.0]), pd.Series([40.0, 30.0]))
-    assert list(distance) == pytest.approx([12.0, 10.0])
 
 
 def gk_pass(team, length, height="Ground Pass", outcome=None, end=(60.0, 40.0)):

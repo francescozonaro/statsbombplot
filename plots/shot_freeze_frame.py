@@ -7,6 +7,7 @@ from statsbombplot.config import (
     FIG_BACKGROUND_COLOR,
     HOME_TEAM_COLOR,
     OUTPUT_DIR,
+    PITCH_RATIO,
 )
 from statsbombplot.data import fetch_match
 from statsbombplot.pitch import FullPitch
@@ -50,7 +51,7 @@ def main():
         is_home = shot.team_id == match.home_team_id
         pitch = FullPitch()
 
-        fig, ax = plt.subplots(1, 1, figsize=(15, 15 * (80 / 120)), dpi=300)
+        fig, ax = plt.subplots(1, 1, figsize=(15, 15 * PITCH_RATIO), dpi=300)
         pitch.draw(ax)
         fig.patch.set_facecolor(FIG_BACKGROUND_COLOR)
         ax.set_facecolor(FIG_BACKGROUND_COLOR)

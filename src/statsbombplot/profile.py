@@ -1,4 +1,4 @@
-"""The layout shared by the team profiles: a row of stat cards above a row of plot cards.
+"""The layout shared by the team profiles: the team's crest above a row of plot cards.
 
 A profile is one image. On top, the team's crest and a row of cards, each a metric against the
 league average. Below, a row of white cards with a caption, a key line and a plot each. Sizes are
@@ -21,7 +21,6 @@ from .config import (
     PLAIN_WHITE_HEX,
     PURPLE_HEX,
 )
-from .data import get_all_matches_from_season, get_team_matches_from_season
 from .plotting import draw_team_logo, save_figure
 
 CARD_BORDER_HEX = "#e3dfd6"
@@ -45,16 +44,6 @@ FIG_W = 16
 MARGIN, GAP, PAD = 0.48, 0.24, 0.18
 HEADER = 0.62  # a plot card's caption and key
 FOOTER, STATS_H, STATS_GAP, TOP = 0.45, 1.0, 0.25, 0.15
-
-
-def games_played(competition_id: int, season_id: int, team: str) -> tuple[int, int]:
-    """The games a team played in the season, and the team-games of the whole league.
-
-    A league's total is each game counted twice, once for each team, so that per-game averages
-    of the league and of the team are made over the same kind of unit.
-    """
-    team_games = len(get_team_matches_from_season(competition_id, season_id, team))
-    return team_games, 2 * len(get_all_matches_from_season(competition_id, season_id))
 
 
 def draw_badge_scatter(
@@ -115,44 +104,8 @@ def marker(kind: str, face: str, edge: str, label: str) -> Line2D:
     return Line2D([], [], marker=kind, ls="", mfc=face, mec=edge, label=label)
 
 
-def draw_stats(ax, team_stats: dict, league_stats: dict) -> None:
-    """One card per metric: the team's value, with the league average underneath."""
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
-    ax.axis("off")
-    gap = 0.02
-    width = (1 - gap * (len(team_stats) - 1)) / len(team_stats)
-    for i, label in enumerate(team_stats):
-        left = i * (width + gap)
-        ax.add_patch(
-            FancyBboxPatch(
-                (left, 0),
-                width,
-                1,
-                boxstyle="round,pad=0,rounding_size=0.03",
-                facecolor=PLAIN_WHITE_HEX,
-                edgecolor=CARD_BORDER_HEX,
-                linewidth=1,
-            )
-        )
-        center = left + width / 2
-        ax.text(center, 0.8, label, ha="center", va="center", fontsize=CAPTION_SIZE, color=GRAY_HEX)
-        ax.text(
-            center, 0.46, team_stats[label], ha="center", va="center", fontsize=17, weight="bold"
-        )
-        ax.text(
-            center,
-            0.16,
-            f"League average {league_stats[label]}",
-            ha="center",
-            va="center",
-            fontsize=CAPTION_SIZE - 1,
-            color=GRAY_HEX,
-        )
-
-
 class ProfileFigure:
-    """The figure of a profile: stat cards on top and rows of plot cards below.
+    """The figure of a profile: the crest on top and rows of plot cards below.
 
     `rows` has one entry for each row of plot cards, from the top: the width of each of its cards
     and the height of its plots, all in inches. `width` is the width of the figure.
@@ -260,27 +213,16 @@ class ProfileFigure:
             va="center",
         )
 
-    def add_header(
-        self, team: str, team_stats: dict | None = None, league_stats: dict | None = None
-    ) -> None:
-        """The team's crest. With stats, the crest is a square as high as the stat cards, aligned
-        with them to its right; without, it is centred on its own.
-        """
-        bottom = FOOTER + self.cards_height + STATS_GAP
+    def add_header(self, team: str) -> None:
+        """The team's crest, centred above the cards."""
         size = self.header_height
-        left = MARGIN if team_stats else (self.width - size) / 2
-        crest = self.place(left, bottom, size, size)
+        crest = self.place(
+            (self.width - size) / 2, FOOTER + self.cards_height + STATS_GAP, size, size
+        )
         crest.set_xlim(0, 1)
         crest.set_ylim(0, 1)
         crest.axis("off")
         draw_team_logo(crest, team, 0.5, 0.5, size=1.0, saturation=1)
-        if team_stats:
-            cards_left = MARGIN + size + GAP
-            draw_stats(
-                self.place(cards_left, bottom, self.width - MARGIN - cards_left, size),
-                team_stats,
-                league_stats,
-            )
 
     def save(self, path) -> None:
         """Add the footer and write the image."""

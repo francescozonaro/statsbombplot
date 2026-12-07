@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import math
+import urllib.error
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from PIL import Image, ImageEnhance
@@ -21,15 +21,30 @@ def apply_style() -> None:
 LOGO_TIMEOUT_SECONDS = 10
 
 
+_network_down = False  # once a download times out or cannot connect, the others are not tried
+
+
+@lru_cache(maxsize=None)
 def load_team_logo(team: str, mode: str = "RGBA") -> Image.Image | None:
-    """Download a team's logo, or return None if we have none or the download fails."""
+    """Download a team's logo (once for each run), or return None if we have none or the
+    download fails. After the first timeout or connection failure no more downloads are tried,
+    so an offline run does not wait for every team.
+    """
+    global _network_down
     url = TEAM_LOGO_URL.get(team)
-    if url is None:
+    if url is None or _network_down:
         return None
     try:
-        with urllib.request.urlopen(url, timeout=LOGO_TIMEOUT_SECONDS) as response:
+        response = urllib.request.urlopen(url, timeout=LOGO_TIMEOUT_SECONDS)
+    except urllib.error.HTTPError:  # this logo is missing; others may be fine
+        return None
+    except OSError:  # timeout or no connection
+        _network_down = True
+        return None
+    try:
+        with response:
             return Image.open(response).convert(mode)
-    except OSError:  # timeout, HTTP/network error or an unreadable image
+    except OSError:  # an unreadable image
         return None
 
 
@@ -59,39 +74,3 @@ def save_figure(fig: Figure, path: str | Path, dpi: int = 300) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, bbox_inches="tight", format="png", dpi=dpi)
-
-
-def make_matplotlib_grid(
-    n_items: int, max_cols: int = 5, subplot_width: float = 4, ratio: float = 80 / 120
-) -> tuple[Figure, np.ndarray]:
-    """
-    Create a grid of matplotlib subplots, hiding any unused axes.
-
-    Parameters
-    ----------
-    n_items : int
-        Number of subplots that will actually be used.
-    max_cols : int, optional
-        Maximum number of columns. Default is 5.
-    subplot_width : float, optional
-        Width of each subplot in inches. Default is 4.
-    ratio : float, optional
-        Height-to-width ratio of each subplot. Default is 80/120
-        (StatsBomb pitch proportions).
-
-    Returns
-    -------
-    fig : matplotlib.figure.Figure
-    axes : np.ndarray
-        Flattened array of Axes. First n_items are active,
-        the rest are hidden.
-    """
-    n_cols = min(n_items, max_cols)
-    n_rows = math.ceil(n_items / n_cols)
-    fig, axes = plt.subplots(
-        n_rows, n_cols, figsize=(subplot_width * n_cols, subplot_width * n_rows * ratio)
-    )
-    axes = np.atleast_1d(axes).flatten()
-    for i in range(n_items, len(axes)):
-        axes[i].axis("off")
-    return fig, axes

@@ -80,3 +80,10 @@ def test_prefetch_downloads_each_uncached_game_once(tmp_path, monkeypatch):
     fetch.prefetch_matches([3, 1, 3, 2, 1], workers=1)
 
     assert sorted(seen) == [1, 3]  # no duplicates, and game 2 is skipped
+
+
+def test_unreadable_cache_file_is_downloaded_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(fetch, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(fetch, "get_statsbomb_api", FakeApi)
+    fetch._get_cache_path(1).write_bytes(b"not a pickle")  # e.g. written by another pandas
+    assert fetch.fetch_match(1).home_team_name == "A"

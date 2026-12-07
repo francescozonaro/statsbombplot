@@ -177,7 +177,19 @@ def top_teams(competition_id: int, season_id: int, places: int = 5) -> list[str]
             for me, you in (("home", "away"), ("away", "home"))
         ]
     )
-    return points.groupby(level=0).sum().sort_values(ascending=False).index[:places].tolist()
+    goal_difference = pd.concat(
+        [
+            (games[f"{me}_score"] - games[f"{you}_score"]).set_axis(games[f"{me}_team_name"])
+            for me, you in (("home", "away"), ("away", "home"))
+        ]
+    )
+    table = pd.DataFrame(
+        {
+            "points": points.groupby(level=0).sum(),
+            "goal_difference": goal_difference.groupby(level=0).sum(),
+        }
+    )
+    return table.sort_values(["points", "goal_difference"], ascending=False).index[:places].tolist()
 
 
 def load_season_shots(competition_id: int, season_id: int) -> pd.DataFrame:

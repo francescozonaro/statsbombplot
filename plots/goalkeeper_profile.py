@@ -183,11 +183,11 @@ def draw_zone_difference(ax, team_shares: dict, league_shares: dict) -> None:
 
 def load_season(competition_id: int, season_id: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Every goalkeeper pass of the season, and every possession that began with one."""
-    matches = [match.events for match in iter_season_matches(competition_id, season_id)]
-    return (
-        pd.concat([goalkeeper_passes(events) for events in matches]),
-        pd.concat([goalkeeper_possessions(events) for events in matches]),
-    )
+    passes, possessions = [], []
+    for match in iter_season_matches(competition_id, season_id):  # one match in memory at a time
+        passes.append(goalkeeper_passes(match.events))
+        possessions.append(goalkeeper_possessions(match.events))
+    return pd.concat(passes), pd.concat(possessions)
 
 
 def main():

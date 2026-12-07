@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import multiprocessing
 import os
 import pickle
@@ -12,7 +11,6 @@ from pathlib import Path
 from typing import Iterable, Iterator
 
 import pandas as pd
-from requests.exceptions import HTTPError
 from statsbombpy.api_client import NoAuthWarning
 from tqdm import tqdm
 
@@ -20,30 +18,34 @@ from ..config import CACHE_DIR
 from .loader import Loader
 from .match import Match
 
-warnings.simplefilter("ignore", NoAuthWarning)
-# Only silence FutureWarnings raised inside statsbombpy, not the user's own code
-warnings.filterwarnings("ignore", category=FutureWarning, module=r"statsbombpy")
-
 
 def get_statsbomb_api() -> Loader:
-    """Return a loader for the free StatsBomb open data (no credentials)."""
-    api = Loader(creds={"user": "", "passwd": ""})
-    return api
+    """Return a loader for the free StatsBomb open data (no credentials).
+
+    The warnings that statsbombpy raises for having no credentials are silenced here, when the
+    data is first used, and not when this module is imported.
+    """
+    warnings.simplefilter("ignore", NoAuthWarning)
+    # Only silence FutureWarnings raised inside statsbombpy, not the user's own code
+    warnings.filterwarnings("ignore", category=FutureWarning, module=r"statsbombpy")
+    return Loader(creds={"user": "", "passwd": ""})
+
+
+# Raise this when what a cached match holds changes: old files are then ignored
+CACHE_VERSION = 2
 
 
 def _get_cache_path(game_id: int) -> Path:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    key = f"match_{game_id}"
-    filename = hashlib.md5(key.encode()).hexdigest() + ".pkl"
-    return CACHE_DIR / filename
+    return CACHE_DIR / f"match_v{CACHE_VERSION}_{game_id}.pkl"
 
 
 def fetch_match(game_id: int) -> Match:
     """
     Fetch events, players and teams for a game and return a `Match`.
 
-    360 data is loaded when the game has it. Results are pickled in `CACHE_DIR`, so each
-    game is downloaded only once; a cache file that cannot be read is downloaded again.
+    Results are pickled in `CACHE_DIR`, so each game is downloaded only once; a cache file that
+    cannot be read (cut short, or written by other versions of pandas) is downloaded again.
     """
     cache_path = _get_cache_path(game_id)
 
@@ -51,16 +53,11 @@ def fetch_match(game_id: int) -> Match:
         try:
             with open(cache_path, "rb") as f:
                 return pickle.load(f)
-        except (pickle.UnpicklingError, EOFError, AttributeError, ImportError):
-            pass  # truncated or outdated cache file: fall through and download again
+        except Exception:
+            pass  # unreadable cache file, whatever the reason: fall through and download again
 
     api = get_statsbomb_api()
-    try:
-        match_events = api.events(game_id, load_360=True)
-    except HTTPError:  # no 360 data for this game
-        match_events = api.events(game_id, load_360=False)
-
-    match = Match(game_id, match_events, api.teams(game_id), api.players(game_id))
+    match = Match(game_id, api.events(game_id), api.teams(game_id), api.players(game_id))
 
     # Write to a temp file first: an interrupted write must never leave a broken cache file
     fd, tmp_path = tempfile.mkstemp(dir=CACHE_DIR, suffix=".tmp")
@@ -118,13 +115,6 @@ def get_teams_by_season(competition_id: int, season_id: int) -> list[str]:
     games = get_games(competition_id, season_id)
     # home and away: in partial data (e.g. only one club's games) some teams never play at home
     return sorted(set(games["home_team_name"]) | set(games["away_team_name"]))
-
-
-def get_team_matches_from_season(competition_id: int, season_id: int, team_name: str) -> list[int]:
-    """Return the ids of all games a team played in a competition season."""
-    games = get_games(competition_id, season_id)
-    games = games[games[["home_team_name", "away_team_name"]].isin([team_name]).any(axis=1)]
-    return list(games["game_id"])
 
 
 def iter_season_matches(competition_id: int, season_id: int) -> Iterator[Match]:

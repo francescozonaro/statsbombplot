@@ -1,42 +1,25 @@
 import matplotlib.patches as patches
-import numpy as np
+
+from ..config import FIG_BACKGROUND_COLOR, PITCH_HEIGHT, PITCH_WIDTH
 
 
 class FullPitch:
     """A full horizontal pitch in StatsBomb coordinates (120 x 80)."""
 
     def __init__(self):
-        self.height = float(80)
-        self.width = float(120)
-        self.background_color = "#f9f7f3"
+        self.height = float(PITCH_HEIGHT)
+        self.width = float(PITCH_WIDTH)
         self.lines_color = "#919191"
-        self.fig_size = 15
-
-    def _point_to_meters(self, p):
-        """Convert a point's coordinates from a 0-1 range to meters."""
-        return np.array([p[0] * self.width, p[1] * self.height])
-
-    def _meters_to_point(self, p):
-        """Convert a point's coordinates from meters to a 0-1 range."""
-        return np.array([p[0] / self.width, p[1] / self.height])
 
     def _draw_pitch_elements(self, ax, lines_color):
 
+        w, h = self.width, self.height
         # Plot outer lines
         outer_line_pts = [
-            [self._point_to_meters([0, 0]), self._point_to_meters([0, 1])],  # Left line
-            [
-                self._point_to_meters([1, 0]),
-                self._point_to_meters([1, 1]),
-            ],  # Right line
-            [
-                self._point_to_meters([0, 1]),
-                self._point_to_meters([1, 1]),
-            ],  # Top line
-            [
-                self._point_to_meters([0, 0]),
-                self._point_to_meters([1, 0]),
-            ],  # Bottom line
+            [[0, 0], [0, h]],  # Left line
+            [[w, 0], [w, h]],  # Right line
+            [[0, h], [w, h]],  # Top line
+            [[0, 0], [w, 0]],  # Bottom line
         ]
 
         for line_pt in outer_line_pts:
@@ -52,7 +35,7 @@ class FullPitch:
 
         line_pts = [
             # Center line
-            [self._point_to_meters([0.5, 0]), self._point_to_meters([0.5, 1])],
+            [[w / 2, 0], [w / 2, h]],
             # Left penalty box
             [[0, 18], [18, 18]],  # Bottom line
             [[0, 62], [18, 62]],  # Top line
@@ -157,9 +140,7 @@ class FullPitch:
 
         ax.set_ylim([-5, self.height + 5])
         ax.set_xlim([-5, self.width + 5])
-        ax.add_patch(
-            patches.Rectangle((0, 0), self.width, self.height, color=self.background_color)
-        )
+        ax.add_patch(patches.Rectangle((0, 0), self.width, self.height, color=FIG_BACKGROUND_COLOR))
 
         self._draw_pitch_elements(ax, self.lines_color)
 
